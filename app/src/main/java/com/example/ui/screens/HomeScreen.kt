@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -61,10 +62,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.core.ActionBindingCodec
 import com.example.core.ActionCatalog
 import com.example.core.ActionSpec
 import com.example.core.AppLanguage
@@ -73,6 +76,7 @@ import com.example.core.DeviceSnapshot
 import com.example.core.FreedomConfiguration
 import com.example.core.GestureTimingSettings
 import com.example.core.GestureType
+import com.example.core.HapticPattern
 import com.example.core.HudTheme
 import com.example.core.ProfileDefinition
 import com.example.core.ProfileResolver
@@ -90,6 +94,8 @@ import com.example.ui.components.SettingToggleRow
 import com.example.ui.components.StatusPill
 import com.example.ui.components.SyncedIntSlider
 import com.example.ui.components.actionIconFor
+import com.example.ui.components.rememberAppIconBitmap
+import com.example.ui.components.resolveAppLabel
 import com.example.ui.theme.JetBrainsMonoFamily
 import com.example.ui.theme.SignalAmber
 import com.example.ui.theme.SignalGreen
@@ -118,6 +124,7 @@ fun HomeScreen(
     onOpenHudStudio: () -> Unit,
     onSetBinding: (GestureType, String) -> Unit,
     onUpdateTiming: ((GestureTimingSettings) -> GestureTimingSettings) -> Unit,
+    onTestHaptics: () -> Unit,
     onTestAction: (ActionSpec) -> Unit,
     onPulseHud: (String) -> Unit,
     onExportBackup: () -> Unit,
@@ -596,6 +603,91 @@ fun HomeScreen(
                 }
             }
 
+            // Dedicated Haptic Feedback Settings Card
+            item(key = "haptics_card") {
+                val timing = config.timing
+                NothingCard {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        SectionHeader(
+                            title = if (isRu) "Виброотклик" else "Haptic Feedback",
+                            modifier = Modifier.weight(1f)
+                        )
+                        StatusPill(
+                            label = if (timing.hapticOnAllActions) {
+                                "${timing.vibrationStrengthPct}% · ${timing.hapticDurationMs} ms"
+                            } else {
+                                if (isRu) "ВЫКЛ" else "OFF"
+                            },
+                            active = timing.hapticOnAllActions,
+                            activeColor = cs.primary,
+                            activeBg = cs.primary.copy(alpha = 0.16f)
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    SettingToggleRow(
+                        label = if (isRu) "Виброотклик на все действия" else "Haptic on all actions",
+                        subtitle = if (isRu) "Срабатывает при любом жесте, звуке и запуске" else "Buzzes on every gesture, sound switch, and action",
+                        checked = timing.hapticOnAllActions,
+                        onCheckedChange = { enabled ->
+                            onUpdateTiming { it.copy(hapticOnAllActions = enabled) }
+                        },
+                        tag = "haptic_all_actions_switch"
+                    )
+                    AnimatedVisibility(visible = timing.hapticOnAllActions) {
+                        Column {
+                            Spacer(Modifier.height(10.dp))
+                            Text(
+                                text = if (isRu) "Паттерн вибрации" else "Vibration pattern",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = cs.onSurfaceVariant
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            ChoiceChipGrid(
+                                selected = timing.hapticPattern,
+                                options = HapticPattern.entries.map { p ->
+                                    p to if (isRu) p.labelRu else p.labelEn
+                                },
+                                onSelect = { p -> onUpdateTiming { it.copy(hapticPattern = p) } }
+                            )
+                            Spacer(Modifier.height(10.dp))
+                            SyncedIntSlider(
+                                label = if (isRu) "Сила вибрации" else "Strength",
+                                value = timing.vibrationStrengthPct,
+                                min = 0,
+                                max = 100,
+                                unit = "%",
+                                onValueChange = { v -> onUpdateTiming { it.copy(vibrationStrengthPct = v) } },
+                                tag = "timing_haptic"
+                            )
+                            SyncedIntSlider(
+                                label = if (isRu) "Длительность импульса" else "Pulse duration",
+                                value = timing.hapticDurationMs,
+                                min = 10,
+                                max = 120,
+                                unit = "ms",
+                                onValueChange = { v -> onUpdateTiming { it.copy(hapticDurationMs = v) } },
+                                tag = "timing_haptic_duration"
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            Button(
+                                onClick = onTestHaptics,
+                                colors = ButtonDefaults.buttonColors(containerColor = cs.primary),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth().testTag("test_haptic_settings_button")
+                            ) {
+                                Icon(Icons.Filled.Vibration, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(if (isRu) "Проверить вибро" else "Test Haptic", maxLines = 1)
+                            }
+                        }
+                    }
+                }
+            }
+
             // Collapsible Hardware Timing & Scan Code Card
             item(key = "timing_card") {
                 NothingCard {
@@ -608,7 +700,7 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         SectionHeader(
-                            title = if (isRu) "Тайминги и отклик" else "Timings & Haptics",
+                            title = if (isRu) "Тайминги кнопки" else "Button Timings",
                             trailing = "${config.timing.multiTapWindowMs} / ${config.timing.longPressMs} ms",
                             modifier = Modifier.weight(1f)
                         )
@@ -625,7 +717,6 @@ fun HomeScreen(
                             SyncedIntSlider("Linux scan code", config.timing.scanCode, 1, 999, "", { v -> onUpdateTiming { it.copy(scanCode = v) } }, tag = "timing_scancode")
                             SyncedIntSlider(if (isRu) "Окно мульти-нажатия" else "Multi-tap window", config.timing.multiTapWindowMs, 120, 700, "ms", { v -> onUpdateTiming { it.copy(multiTapWindowMs = v) } }, tag = "timing_multitap")
                             SyncedIntSlider(if (isRu) "Порог удержания" else "Long-press threshold", config.timing.longPressMs, 250, 1500, "ms", { v -> onUpdateTiming { it.copy(longPressMs = v) } }, tag = "timing_longpress")
-                            SyncedIntSlider(if (isRu) "Сила вибрации" else "Haptic strength", config.timing.vibrationStrengthPct, 0, 100, "%", { v -> onUpdateTiming { it.copy(vibrationStrengthPct = v) } }, tag = "timing_haptic")
                             SettingToggleRow(if (isRu) "Системный Edge HUD" else "System Edge HUD", config.timing.hudEnabled, { v -> onUpdateTiming { it.copy(hudEnabled = v) } }, tag = "timing_hud_enabled")
                             SettingToggleRow(if (isRu) "Только при разблокированном экране" else "Unlocked screen only", config.timing.unlockedOnly, { v -> onUpdateTiming { it.copy(unlockedOnly = v) } }, tag = "timing_unlocked_only")
                             SettingToggleRow(if (isRu) "Поглощать исходное нажатие" else "Consume original key event", config.timing.consumeEvent, { v -> onUpdateTiming { it.copy(consumeEvent = v) } }, tag = "timing_consume_event")
@@ -660,8 +751,6 @@ fun HomeScreen(
                     AnimatedVisibility(visible = expandTelemetry) {
                         Column {
                             Spacer(Modifier.height(10.dp))
-                            DiagnosticRow(if (isRu) "Активный профиль" else "Active profile", resolvedProfile?.name ?: "—")
-                            HorizontalDivider(color = cs.outlineVariant, modifier = Modifier.padding(vertical = 6.dp))
                             DiagnosticRow(if (isRu) "Батарея" else "Battery", "${snapshot.batteryPercent}%" + if (snapshot.charging) " ⚡" else "")
                             HorizontalDivider(color = cs.outlineVariant, modifier = Modifier.padding(vertical = 6.dp))
                             DiagnosticRow(if (isRu) "Звук / громкость" else "Ringer / Volume", "${snapshot.ringerModeLabel} · ${snapshot.mediaVolume}%")
@@ -722,7 +811,12 @@ private fun GestureTile(
 ) {
     val cs = MaterialTheme.colorScheme
     val isRu = lang == AppLanguage.RU
-    val def = ActionCatalog.find(actionId)
+    val pm = LocalContext.current.packageManager
+    val launchPkg = remember(actionId) { ActionBindingCodec.extractLaunchPackage(actionId) }
+    val baseId = remember(actionId) { ActionBindingCodec.baseActionId(actionId) }
+    val def = remember(baseId) { ActionCatalog.find(baseId) }
+    val appIcon = remember(launchPkg) { launchPkg?.let { rememberAppIconBitmap(pm, it, 96) } }
+    val appLabel = remember(launchPkg) { launchPkg?.let { resolveAppLabel(pm, it) } }
     var pulsed by remember(actionId) { mutableStateOf(false) }
     LaunchedEffect(actionId) {
         pulsed = true
@@ -763,12 +857,20 @@ private fun GestureTile(
                     .background(cs.primaryContainer),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = actionIconFor(actionId),
-                    contentDescription = badge,
-                    tint = cs.onPrimaryContainer,
-                    modifier = Modifier.size(18.dp)
-                )
+                if (appIcon != null) {
+                    Image(
+                        bitmap = appIcon,
+                        contentDescription = appLabel ?: badge,
+                        modifier = Modifier.size(26.dp).clip(RoundedCornerShape(7.dp))
+                    )
+                } else {
+                    Icon(
+                        imageVector = actionIconFor(baseId),
+                        contentDescription = badge,
+                        tint = cs.onPrimaryContainer,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             }
             Text(
                 text = badge,
@@ -779,6 +881,7 @@ private fun GestureTile(
         Text(
             text = when {
                 actionId == "none" -> if (isRu) "Не назначено" else "Unassigned"
+                appLabel != null -> appLabel
                 def != null -> def.title(lang)
                 else -> actionId
             },

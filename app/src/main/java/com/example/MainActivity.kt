@@ -34,12 +34,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -85,7 +83,6 @@ import com.example.ui.screens.ActionsScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.HudStudioScreen
 import com.example.ui.screens.MacrosScreen
-import com.example.ui.screens.ProfilesScreen
 import com.example.ui.theme.MyApplicationTheme
 
 private enum class StudioTab(
@@ -98,8 +95,7 @@ private enum class StudioTab(
     HOME("home", "Главная", "Home", Icons.Filled.Home, Icons.Outlined.Home),
     HUD("hud", "HUD", "HUD", Icons.Filled.Tune, Icons.Outlined.Tune),
     ACTIONS("actions", "Действия", "Actions", Icons.Filled.Apps, Icons.Outlined.Apps),
-    MACROS("macros", "Макросы", "Macros", Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome),
-    PROFILES("profiles", "Профили", "Profiles", Icons.Filled.Layers, Icons.Outlined.Layers)
+    MACROS("macros", "Макросы", "Macros", Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome)
 }
 
 class MainActivity : ComponentActivity() {
@@ -332,6 +328,7 @@ private fun EssentialFreedomApp(viewModel: StudioViewModel) {
                                     onOpenHudStudio = { currentTab = StudioTab.HUD },
                                     onSetBinding = viewModel::setBinding,
                                     onUpdateTiming = viewModel::updateTiming,
+                                    onTestHaptics = viewModel::testHapticSettings,
                                     onTestAction = viewModel::testAction,
                                     onPulseHud = viewModel::pulseTestHud,
                                     onExportBackup = { exportLauncher.launch("essential-freedom-backup.json") },
@@ -378,15 +375,6 @@ private fun EssentialFreedomApp(viewModel: StudioViewModel) {
                                     onRunMacro = viewModel::runMacro,
                                     onCancelMacro = viewModel::cancelMacro,
                                     onGoToActions = { currentTab = StudioTab.ACTIONS }
-                                )
-
-                                StudioTab.PROFILES -> ProfilesScreen(
-                                    config = uiState.config,
-                                    snapshot = uiState.snapshot,
-                                    resolvedProfile = uiState.resolvedProfile,
-                                    onUpsertProfile = viewModel::upsertProfile,
-                                    onToggleEnabled = viewModel::toggleProfileEnabled,
-                                    onDeleteProfile = viewModel::deleteProfile
                                 )
                             }
                         }

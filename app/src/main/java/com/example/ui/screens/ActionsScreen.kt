@@ -54,12 +54,14 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.core.ActionBindingCodec
 import com.example.core.ActionCatalog
 import com.example.core.ActionCategory
 import com.example.core.ActionDefinition
 import com.example.core.ActionSpec
 import com.example.core.AppLanguage
 import com.example.core.GestureType
+import com.example.ui.components.InstalledAppPickerSheet
 import com.example.ui.components.NothingCard
 import com.example.ui.components.StatusPill
 import com.example.ui.components.actionIconFor
@@ -81,6 +83,8 @@ fun ActionsScreen(
     var selectedCategory by remember { mutableStateOf(ActionCategory.ALL) }
     var argDialogTarget by remember { mutableStateOf<Pair<ActionDefinition, Boolean>?>(null) }
     var pinDialogAction by remember { mutableStateOf<ActionDefinition?>(null) }
+    var appPickerMode by remember { mutableStateOf<String?>(null) } // "test", "macro", "pin"
+    var pendingPinAppId by remember { mutableStateOf<String?>(null) }
 
     val filteredActions by remember(query, selectedCategory, lang) {
         derivedStateOf {
@@ -247,8 +251,11 @@ fun ActionsScreen(
                     ) {
                         OutlinedButton(
                             onClick = {
-                                if (def.argumentKey != null) argDialogTarget = def to false
-                                else onTestAction(ActionSpec(def.id))
+                                when {
+                                    def.id == "launch_app" -> appPickerMode = "test"
+                                    def.argumentKey != null -> argDialogTarget = def to false
+                                    else -> onTestAction(ActionSpec(def.id))
+                                }
                             },
                             shape = RoundedCornerShape(11.dp),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
@@ -259,7 +266,10 @@ fun ActionsScreen(
                             Text(if (isRu) "Тест" else "Test", maxLines = 1)
                         }
                         OutlinedButton(
-                            onClick = { pinDialogAction = def },
+                            onClick = {
+                                if (def.id == "launch_app") appPickerMode = "pin"
+                                else pinDialogAction = def
+                            },
                             shape = RoundedCornerShape(11.dp),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                             modifier = Modifier.weight(1f).testTag("action_pin_${def.id}")
@@ -270,8 +280,11 @@ fun ActionsScreen(
                         }
                         Button(
                             onClick = {
-                                if (def.argumentKey != null) argDialogTarget = def to true
-                                else onAddToMacro(ActionSpec(def.id))
+                                when {
+                                    def.id == "launch_app" -> appPickerMode = "macro"
+                                    def.argumentKey != null -> argDialogTarget = def to true
+                                    else -> onAddToMacro(ActionSpec(def.id))
+                                }
                             },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = cs.secondaryContainer,
@@ -328,7 +341,8 @@ fun ActionsScreen(
                             .background(cs.surfaceContainerHigh)
                             .border(1.dp, cs.outlineVariant, RoundedCornerShape(14.dp))
                             .clickable {
-                                onAssignGesture(g, def.id)
+                                onAssignGesture(g, pendingPinAppId ?: def.id)
+                                pendingPinAppId = null
                                 pinDialogAction = null
                             }
                             .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -341,6 +355,24 @@ fun ActionsScreen(
                 }
             }
         }
+    }
+
+    appPickerMode?.let { mode ->
+        InstalledAppPickerSheet(
+            lang = lang,
+            onSelectApp = { app ->
+                when (mode) {
+                    "test" -> onTestAction(ActionSpec("launch_app", mapOf("package" to app.packageName)))
+                    "macro" -> onAddToMacro(ActionSpec("launch_app", mapOf("package" to app.packageName)))
+                    "pin" -> {
+                        pendingPinAppId = ActionBindingCodec.encodeLaunchApp(app.packageName)
+                        pinDialogAction = ActionCatalog.find("launch_app")
+                    }
+                }
+                appPickerMode = null
+            },
+            onDismiss = { appPickerMode = null }
+        )
     }
 
     argDialogTarget?.let { (def, addToMacro) ->

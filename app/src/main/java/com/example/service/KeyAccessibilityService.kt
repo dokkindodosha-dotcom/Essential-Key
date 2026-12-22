@@ -9,6 +9,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
+import com.example.core.ActionBindingCodec
 import com.example.core.ActionCatalog
 import com.example.core.ActionSpec
 import com.example.core.AppLanguage
@@ -18,7 +19,6 @@ import com.example.core.HudPalette
 import com.example.core.HudTheme
 import com.example.core.MacroDefinition
 import com.example.core.MacroStep
-import com.example.core.ProfileResolver
 import com.example.data.DeviceSnapshotCollector
 import com.example.data.FreedomRepository
 import com.example.data.SafeActionExecutor
@@ -119,30 +119,13 @@ class KeyAccessibilityService : AccessibilityService() {
 
     private fun handleGesture(gesture: GestureType) {
         val cfg = KeyServiceBridge.liveConfig
-        val snapshot = snapshotCollector.capture(actionExecutor.isTorchOn()).copy(
-            foregroundPackage = KeyServiceBridge.foregroundPackage.value
-        )
-        val matchedProfile = ProfileResolver.resolve(cfg.profiles, snapshot)
+        val rawActionId = cfg.bindings[gesture] ?: "none"
+        if (rawActionId == "none") return
 
-        // Single-press in a matched profile can launch a linked macro directly
-        if (gesture == GestureType.SINGLE && matchedProfile?.macroId != null) {
-            val macro = cfg.macros.firstOrNull { it.id == matchedProfile.macroId && it.enabled }
-            if (macro != null) {
-                runMacro(macro, cfg)
-                return
-            }
-        }
-
-        val actionId = when {
-            gesture == GestureType.SINGLE && !matchedProfile?.singleActionId.isNullOrBlank() ->
-                matchedProfile!!.singleActionId!!
-            else -> cfg.bindings[gesture] ?: "none"
-        }
-
-        if (actionId == "none") return
-        val (ok, msg) = executeAnyAction(ActionSpec(actionId), cfg)
+        val spec = ActionBindingCodec.toActionSpec(rawActionId)
+        val (ok, msg, iconId) = executeAnyAction(spec, cfg)
         if (cfg.timing.hudEnabled) {
-            edgeHud.show(msg, resolveHudTheme(cfg), cfg.hud, isError = !ok)
+            edgeHud.show(msg, resolveHudTheme(cfg), cfg.hud, isError = !ok, actionId = iconId)
         }
     }
 
@@ -151,15 +134,15 @@ class KeyAccessibilityService : AccessibilityService() {
         macroJob = serviceScope.launch {
             val theme = resolveHudTheme(cfg)
             if (cfg.timing.hudEnabled) {
-                edgeHud.show(macro.name, theme, cfg.hud, isError = false)
+                edgeHud.show(macro.name, theme, cfg.hud, isError = false, actionId = "macro")
             }
             for (step in macro.steps) {
                 when (step) {
                     is MacroStep.Delay -> delay(step.millis.coerceIn(10L, 15_000L))
                     is MacroStep.Action -> {
-                        val (ok, msg) = executeAnyAction(step.spec, cfg)
+                        val (ok, msg, iconId) = executeAnyAction(step.spec, cfg)
                         if (cfg.timing.hudEnabled) {
-                            edgeHud.show(msg, theme, cfg.hud, isError = !ok)
+                            edgeHud.show(msg, theme, cfg.hud, isError = !ok, actionId = iconId)
                         }
                         if (!ok && macro.stopOnError) return@launch
                         delay(200L)
@@ -169,8 +152,9 @@ class KeyAccessibilityService : AccessibilityService() {
         }
     }
 
-    private fun executeAnyAction(spec: ActionSpec, cfg: FreedomConfiguration): Pair<Boolean, String> {
+    private fun executeAnyAction(spec: ActionSpec, cfg: FreedomConfiguration): Triple<Boolean, String, String> {
         val lang = cfg.language
+        val timing = cfg.timing
         val globalAction = when (spec.id) {
             "global_back" -> GLOBAL_ACTION_BACK
             "global_home" -> GLOBAL_ACTION_HOME
@@ -187,14 +171,14 @@ class KeyAccessibilityService : AccessibilityService() {
         if (globalAction != null) {
             val ok = performGlobalAction(globalAction)
             val title = ActionCatalog.find(spec.id)?.title(lang) ?: spec.id
-            if (ok && cfg.timing.vibrationStrengthPct > 0) {
-                actionExecutor.vibratePulse(lang, cfg.timing.vibrationStrengthPct)
+            if (timing.hapticOnAllActions && timing.vibrationStrengthPct > 0) {
+                actionExecutor.vibratePulse(lang, timing.vibrationStrengthPct, timing.hapticDurationMs, timing.hapticPattern)
             }
-            return ok to if (ok) title else (if (lang == AppLanguage.RU) "Недоступно" else "Unavailable")
+            return Triple(ok, if (ok) title else (if (lang == AppLanguage.RU) "Недоступно" else "Unavailable"), spec.id)
         }
 
-        val res = actionExecutor.execute(spec, lang, cfg.timing.vibrationStrengthPct)
-        return res.success to res.message
+        val res = actionExecutor.execute(spec, lang, timing.vibrationStrengthPct, timing)
+        return Triple(res.success, res.message, res.resolvedIconId ?: spec.id)
     }
 
     private fun resolveHudTheme(cfg: FreedomConfiguration): HudTheme {

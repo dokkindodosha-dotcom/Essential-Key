@@ -53,12 +53,13 @@ internal class SystemEdgeHudOverlay(private val service: AccessibilityService) {
         label: String,
         theme: HudTheme,
         settings: HudSettings,
-        isError: Boolean = false
+        isError: Boolean = false,
+        actionId: String = ""
     ) {
         handler.post {
             handler.removeCallbacks(dismissRunnable)
             val view = hudView ?: CapsuleOverlayView(service).also { hudView = it }
-            view.configure(label, theme, settings, isError)
+            view.configure(label, theme, settings, isError, actionId)
 
             if (!isAttached && windowManager != null) {
                 val params = WindowManager.LayoutParams(
@@ -112,6 +113,7 @@ internal class SystemEdgeHudOverlay(private val service: AccessibilityService) {
         private val bridgeRect = RectF()
 
         private var labelText = ""
+        private var currentActionId = ""
         private var settings = HudSettings()
         private var theme = com.example.core.FreedomThemePresets.default
         private var isError = false
@@ -121,8 +123,9 @@ internal class SystemEdgeHudOverlay(private val service: AccessibilityService) {
         private var cachedGlowShader: Shader? = null
         private var cachedGlowKey = 0
 
-        fun configure(label: String, nextTheme: HudTheme, nextSettings: HudSettings, error: Boolean) {
+        fun configure(label: String, nextTheme: HudTheme, nextSettings: HudSettings, error: Boolean, actionId: String) {
             labelText = label
+            currentActionId = actionId
             theme = nextTheme
             settings = nextSettings
             isError = error
@@ -263,12 +266,27 @@ internal class SystemEdgeHudOverlay(private val service: AccessibilityService) {
             }
 
             if (settings.showActionIcon) {
-                if (settings.glyphStyle == HudGlyphStyle.MINIMAL_DOT) {
-                    dotPaint.color = accentColor
-                    dotPaint.alpha = (255 * alphaFactor).roundToInt()
-                    canvas.drawCircle(glyphCx, capsuleRect.centerY(), (iconSize * 0.28f).coerceAtLeast(3f * density), dotPaint)
-                } else {
-                    drawDottedE(canvas, glyphCx, capsuleRect.centerY(), iconSize * 0.8f, textColor, accentColor, alphaFactor)
+                when (settings.glyphStyle) {
+                    HudGlyphStyle.MINIMAL_DOT -> {
+                        dotPaint.color = accentColor
+                        dotPaint.alpha = (255 * alphaFactor).roundToInt()
+                        canvas.drawCircle(glyphCx, capsuleRect.centerY(), (iconSize * 0.28f).coerceAtLeast(3f * density), dotPaint)
+                    }
+                    HudGlyphStyle.MATERIAL -> {
+                        ActionOverlayIconRenderer.drawActionIcon(
+                            context = context,
+                            canvas = canvas,
+                            rawActionId = currentActionId,
+                            cx = glyphCx,
+                            cy = capsuleRect.centerY(),
+                            sizePx = iconSize * 0.9f,
+                            tintColor = textColor,
+                            alphaFactor = alphaFactor
+                        )
+                    }
+                    HudGlyphStyle.DOTTED_E -> {
+                        drawDottedE(canvas, glyphCx, capsuleRect.centerY(), iconSize * 0.8f, textColor, accentColor, alphaFactor)
+                    }
                 }
             }
 

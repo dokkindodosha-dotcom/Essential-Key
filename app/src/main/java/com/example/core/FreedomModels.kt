@@ -43,6 +43,14 @@ enum class HudGlyphStyle(val id: String) {
     MINIMAL_DOT("minimal_dot")
 }
 
+enum class HapticPattern(val id: String, val labelRu: String, val labelEn: String) {
+    TICK("tick", "Щелчок", "Tick"),
+    SOFT("soft", "Мягкий", "Soft"),
+    DOUBLE("double", "Двойной", "Double"),
+    PULSE("pulse", "Пульс", "Pulse"),
+    HEAVY("heavy", "Мощный", "Heavy")
+}
+
 @Immutable
 data class ActionSpec(
     val id: String,
@@ -138,7 +146,7 @@ data class HudSettings(
     val springTension: Float = 1.15f,
     val gooeySoftness: Float = 0.35f,
     val animationStyle: HudAnimationStyle = HudAnimationStyle.SPRING_SLIDE,
-    val glyphStyle: HudGlyphStyle = HudGlyphStyle.DOTTED_E,
+    val glyphStyle: HudGlyphStyle = HudGlyphStyle.MATERIAL,
     val showActionIcon: Boolean = true,
     val showActionLabel: Boolean = false,
     val particleTrail: Boolean = true,
@@ -151,11 +159,37 @@ data class GestureTimingSettings(
     val scanCode: Int = 250,
     val multiTapWindowMs: Int = 300,
     val longPressMs: Int = 500,
+    val hapticOnAllActions: Boolean = true,
     val vibrationStrengthPct: Int = 65,
+    val hapticDurationMs: Int = 35,
+    val hapticPattern: HapticPattern = HapticPattern.TICK,
     val unlockedOnly: Boolean = false,
     val consumeEvent: Boolean = true,
     val hudEnabled: Boolean = true
 )
+
+object ActionBindingCodec {
+    const val LAUNCH_APP_PREFIX = "launch_app:"
+
+    fun encodeLaunchApp(packageName: String): String = "$LAUNCH_APP_PREFIX${packageName.trim()}"
+
+    fun extractLaunchPackage(rawActionId: String): String? =
+        if (rawActionId.startsWith(LAUNCH_APP_PREFIX)) {
+            rawActionId.removePrefix(LAUNCH_APP_PREFIX).trim().takeIf { it.isNotEmpty() }
+        } else null
+
+    fun baseActionId(rawActionId: String): String =
+        if (rawActionId.startsWith(LAUNCH_APP_PREFIX)) "launch_app" else rawActionId
+
+    fun toActionSpec(rawActionId: String): ActionSpec {
+        val pkg = extractLaunchPackage(rawActionId)
+        return if (pkg != null) {
+            ActionSpec("launch_app", mapOf("package" to pkg))
+        } else {
+            ActionSpec(rawActionId)
+        }
+    }
+}
 
 @Immutable
 data class AppearanceSettings(

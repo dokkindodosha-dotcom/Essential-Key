@@ -6,6 +6,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -38,10 +39,12 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.example.core.ActionBindingCodec
 import com.example.core.ActionCatalog
 import com.example.core.AppLanguage
 import com.example.core.HudAnimationStyle
@@ -191,18 +194,33 @@ fun FreedomHudCapsuleCanvas(
                 horizontalArrangement = Arrangement.Center
             ) {
                 if (settings.showActionIcon) {
+                    val context = LocalContext.current
+                    val launchPkg = remember(actionId) { ActionBindingCodec.extractLaunchPackage(actionId) }
+                    val appIconBmp = remember(launchPkg) {
+                        launchPkg?.let { rememberAppIconBitmap(context.packageManager, it, 64) }
+                    }
                     when (settings.glyphStyle) {
                         HudGlyphStyle.DOTTED_E -> DottedEMark(
                             modifier = Modifier.size(iconSize * 0.86f),
                             dotColor = textColor,
                             accentDotColor = accentColor
                         )
-                        HudGlyphStyle.MATERIAL -> Icon(
-                            imageVector = actionIconFor(actionId),
-                            contentDescription = label,
-                            tint = textColor,
-                            modifier = Modifier.size(iconSize * 0.9f)
-                        )
+                        HudGlyphStyle.MATERIAL -> if (appIconBmp != null) {
+                            Image(
+                                bitmap = appIconBmp,
+                                contentDescription = label,
+                                modifier = Modifier
+                                    .size(iconSize * 0.96f)
+                                    .clip(RoundedCornerShape(6.dp))
+                            )
+                        } else {
+                            Icon(
+                                imageVector = actionIconFor(ActionBindingCodec.baseActionId(actionId)),
+                                contentDescription = label,
+                                tint = textColor,
+                                modifier = Modifier.size(iconSize * 0.9f)
+                            )
+                        }
                         HudGlyphStyle.MINIMAL_DOT -> Box(
                             modifier = Modifier
                                 .size((iconSize * 0.55f).coerceAtLeast(8.dp))
@@ -254,7 +272,12 @@ fun FreedomHudPreviewCard(
     replayToken: Int,
     modifier: Modifier = Modifier
 ) {
-    val label = ActionCatalog.find(actionId)?.title(lang) ?: actionId
+    val context = LocalContext.current
+    val label = remember(actionId, lang) {
+        val pkg = ActionBindingCodec.extractLaunchPackage(actionId)
+        if (pkg != null) resolveAppLabel(context.packageManager, pkg)
+        else ActionCatalog.find(actionId)?.title(lang) ?: actionId
+    }
     val anim = remember { Animatable(1f) }
 
     LaunchedEffect(replayToken, settings.animationStyle, settings.springTension) {

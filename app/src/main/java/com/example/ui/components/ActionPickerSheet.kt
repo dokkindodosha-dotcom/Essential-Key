@@ -44,6 +44,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.core.ActionBindingCodec
 import com.example.core.ActionCatalog
 import com.example.core.ActionCategory
 import com.example.core.AppLanguage
@@ -68,6 +69,7 @@ fun ActionPickerSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var query by remember { mutableStateOf("") }
     var category by remember { mutableStateOf(ActionCategory.ALL) }
+    var showAppPicker by remember { mutableStateOf(false) }
 
     val items by remember(query, category, lang) {
         derivedStateOf {
@@ -198,7 +200,7 @@ fun ActionPickerSheet(
                 }
 
                 items(items, key = { it.id }) { def ->
-                    val selected = def.id == currentActionId
+                    val selected = ActionBindingCodec.baseActionId(currentActionId.orEmpty()) == def.id
                     val isGlobal = def.category == ActionCategory.ACCESSIBILITY
                     Row(
                         modifier = Modifier
@@ -207,8 +209,12 @@ fun ActionPickerSheet(
                             .background(if (selected) cs.primaryContainer else cs.surfaceContainerHigh)
                             .border(1.dp, if (selected) cs.primary else cs.outlineVariant, RoundedCornerShape(14.dp))
                             .clickable {
-                                onSelect(def.id)
-                                onDismiss()
+                                if (def.id == "launch_app") {
+                                    showAppPicker = true
+                                } else {
+                                    onSelect(def.id)
+                                    onDismiss()
+                                }
                             }
                             .padding(horizontal = 14.dp, vertical = 11.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -260,5 +266,17 @@ fun ActionPickerSheet(
                 }
             }
         }
+    }
+
+    if (showAppPicker) {
+        InstalledAppPickerSheet(
+            lang = lang,
+            currentPackage = ActionBindingCodec.extractLaunchPackage(currentActionId.orEmpty()),
+            onSelectApp = { app ->
+                onSelect(ActionBindingCodec.encodeLaunchApp(app.packageName))
+                onDismiss()
+            },
+            onDismiss = { showAppPicker = false }
+        )
     }
 }

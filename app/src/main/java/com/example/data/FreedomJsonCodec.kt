@@ -8,6 +8,7 @@ import com.example.core.FreedomConfiguration
 import com.example.core.FreedomThemePresets
 import com.example.core.GestureTimingSettings
 import com.example.core.GestureType
+import com.example.core.HapticPattern
 import com.example.core.HudAnimationStyle
 import com.example.core.HudGlyphStyle
 import com.example.core.HudPlacement
@@ -161,7 +162,7 @@ object FreedomJsonCodec {
         animationStyle = HudAnimationStyle.entries.firstOrNull { it.id == json.optString("animationStyle") }
             ?: HudAnimationStyle.SPRING_SLIDE,
         glyphStyle = HudGlyphStyle.entries.firstOrNull { it.id == json.optString("glyphStyle") }
-            ?: HudGlyphStyle.DOTTED_E,
+            ?: HudGlyphStyle.MATERIAL,
         showActionIcon = json.optBoolean("showActionIcon", true),
         showActionLabel = json.optBoolean("showActionLabel", false),
         particleTrail = json.optBoolean("particleTrail", true),
@@ -173,7 +174,10 @@ object FreedomJsonCodec {
         put("scanCode", scanCode)
         put("multiTapWindowMs", multiTapWindowMs)
         put("longPressMs", longPressMs)
+        put("hapticOnAllActions", hapticOnAllActions)
         put("vibrationStrengthPct", vibrationStrengthPct)
+        put("hapticDurationMs", hapticDurationMs)
+        put("hapticPattern", hapticPattern.id)
         put("unlockedOnly", unlockedOnly)
         put("consumeEvent", consumeEvent)
         put("hudEnabled", hudEnabled)
@@ -183,7 +187,11 @@ object FreedomJsonCodec {
         scanCode = json.optInt("scanCode", 250).coerceIn(1, 999),
         multiTapWindowMs = json.optInt("multiTapWindowMs", 300).coerceIn(120, 700),
         longPressMs = json.optInt("longPressMs", 500).coerceIn(250, 1500),
+        hapticOnAllActions = json.optBoolean("hapticOnAllActions", true),
         vibrationStrengthPct = json.optInt("vibrationStrengthPct", 65).coerceIn(0, 100),
+        hapticDurationMs = json.optInt("hapticDurationMs", 35).coerceIn(10, 120),
+        hapticPattern = HapticPattern.entries.firstOrNull { it.id == json.optString("hapticPattern") }
+            ?: HapticPattern.TICK,
         unlockedOnly = json.optBoolean("unlockedOnly", false),
         consumeEvent = json.optBoolean("consumeEvent", true),
         hudEnabled = json.optBoolean("hudEnabled", true)

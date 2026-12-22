@@ -6,6 +6,7 @@ import android.os.Build
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.core.ActionBindingCodec
 import com.example.core.ActionCatalog
 import com.example.core.ActionSpec
 import com.example.core.AppLanguage
@@ -394,13 +395,15 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                         delay(step.millis)
                     }
                     is MacroStep.Action -> {
+                        val timing = _uiState.value.config.timing
                         val result = executor.execute(
                             step.spec,
                             currentLang,
-                            _uiState.value.config.timing.vibrationStrengthPct
+                            timing.vibrationStrengthPct,
+                            timing
                         )
-                        triggerOverlay(step.spec.id, result.message, isError = !result.success)
-                        if (result.torchState != null) refreshSnapshot()
+                        triggerOverlay(result.resolvedIconId ?: step.spec.id, result.message, isError = !result.success)
+                        if (result.torchState != null || step.spec.id.startsWith("sound_")) refreshSnapshot()
                         if (!result.success && macro.stopOnError) {
                             failed = true
                             _uiState.update { it.copy(macroRun = MacroRunState()) }
@@ -432,18 +435,28 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
 
     fun testAction(spec: ActionSpec) {
         val currentLang = lang()
-        val result = executor.execute(spec, currentLang, _uiState.value.config.timing.vibrationStrengthPct)
-        triggerOverlay(spec.id, result.message, isError = !result.success)
+        val timing = _uiState.value.config.timing
+        val result = executor.execute(spec, currentLang, timing.vibrationStrengthPct, timing)
+        triggerOverlay(result.resolvedIconId ?: spec.id, result.message, isError = !result.success)
         if (result.torchState != null || spec.id.startsWith("volume_") || spec.id.startsWith("sound_")) {
             refreshSnapshot()
         }
         postBanner(result.message)
     }
 
+    fun testHapticSettings() {
+        val timing = _uiState.value.config.timing
+        val res = executor.vibratePulse(lang(), timing.vibrationStrengthPct, timing.hapticDurationMs, timing.hapticPattern)
+        triggerOverlay("vibrate", res.message, isError = false)
+        postBanner(res.message)
+    }
+
     fun pulseTestHud(actionId: String = "torch_toggle") {
-        val def = ActionCatalog.find(actionId)
-        val label = def?.title(lang()) ?: if (lang() == AppLanguage.RU) "Тест HUD" else "HUD Test"
-        executor.vibratePulse(lang(), _uiState.value.config.timing.vibrationStrengthPct)
+        val timing = _uiState.value.config.timing
+        val label = actionTitle(actionId)
+        if (timing.hapticOnAllActions && timing.vibrationStrengthPct > 0) {
+            executor.vibratePulse(lang(), timing.vibrationStrengthPct, timing.hapticDurationMs, timing.hapticPattern)
+        }
         triggerOverlay(actionId, label, isError = false)
     }
 
@@ -650,8 +663,17 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
 
     private fun lang(): AppLanguage = _uiState.value.config.language
 
-    private fun actionTitle(actionId: String): String =
-        ActionCatalog.find(actionId)?.title(lang()) ?: actionId
+    private fun actionTitle(actionId: String): String {
+        val pkg = ActionBindingCodec.extractLaunchPackage(actionId)
+        if (pkg != null) {
+            return runCatching {
+                val pm = getApplication<Application>().packageManager
+                val info = pm.getApplicationInfo(pkg, 0)
+                pm.getApplicationLabel(info).toString()
+            }.getOrDefault(pkg.substringAfterLast('.'))
+        }
+        return ActionCatalog.find(actionId)?.title(lang()) ?: actionId
+    }
 
     private fun resolveSystemAccent(): Int? {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
