@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Essential Freedom</string>
+    <string name="accessibility_service_label">Essential Freedom: Essential Key</string>
+    <string name="accessibility_service_description">Intercepts your configured hardware button scan code to run gestures, macros, global actions, and the Edge HUD overlay. Does not read screen content or text.</string>
+</resources>

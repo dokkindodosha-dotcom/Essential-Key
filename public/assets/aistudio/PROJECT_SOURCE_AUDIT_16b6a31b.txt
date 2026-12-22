@@ -1,0 +1,1597 @@
+
+
+========================================
+PROJECT IDENTITY
+========================================
+# ESSENTIAL FREEDOM / KEYPILOT
+
+## Project identity
+Application: Essential Freedom
+Internal name: KeyPilot
+Package: dev.keypilot.remapper
+Language: Kotlin
+UI: Jetpack Compose
+Development: Android / Termux
+Architecture: ARM64
+Device: Nothing Phone (4a)
+Android: 17
+Shizuku API: 13.1.5
+
+## Main project location
+~/EssentialFreedom/KeyPilot
+
+## Historical build environment
+Gradle: 8.9
+Android SDK: ~/android-sdk
+Build tools: 35.0.0
+Termux AAPT2 workaround:
+$PREFIX/bin/aapt2
+Shizuku shell bridge:
+~/bin/rish
+
+## Project purpose
+Android key remapping and interaction utility.
+
+Historical functionality:
+- Key interception and remapping
+- Accessibility Service
+- Action profiles
+- Macro-related functionality
+- Shizuku integration
+- Edge HUD
+- Essential Freedom Studio
+- HUD configuration
+
+## Design requirements
+- Nothing OS visual language
+- Material You
+- Minimal icon-only HUD
+- Left-edge placement
+- Capsule width: 54 dp
+- Capsule height: 48 dp
+- Inset: 14 dp
+- Corner radius: 15 dp
+- Glow: 55 dp
+- Opacity: 92%
+- Display duration: 1150 ms
+
+## Instructions to AI
+1. Inspect the complete source code.
+2. Understand project architecture and dependencies.
+3. Inspect AndroidManifest.xml and Gradle configuration.
+4. Identify all services, permissions and integrations.
+5. Do not invent missing source files.
+6. Do not remove existing functionality.
+7. Preserve application ID.
+8. Explain architectural dependencies.
+9. Verify changes before building.
+10. Use Termux-compatible build procedures.
+11. Do not modify user data without permission.
+
+This document contains historical project context.
+Verify all technical details against actual source files.
+# Essential Freedom 0.2.0
+
+Самостоятельный Android-ремаппер физической кнопки Essential. Проект собирается в Termux на ARM64. Интерфейс и визуальные эффекты KeyPilot являются оригинальной реализацией, вдохновлённой общей эстетикой Nothing и системными Android-попапами.
+
+## Что нового в 0.2.0
+
+- Полностью обновлён верхний экран: OLED-black, крупная типографика, акцентный красный и карточка аппаратной кнопки.
+- Назначения жестов показаны отдельными интерактивными карточками с коротким масштабированием при смене действия.
+- Добавлены два варианта визуального отклика после физического нажатия:
+  - **Nothing / Edge Glow**: светящиеся боковые полосы и компактная капсула действия.
+  - **Android / Circle Pop-up**: увеличивающийся круг с символом и подписью действия.
+- Настраиваются акцентный цвет и длительность отклика. Есть предпросмотр анимации прямо в приложении.
+- Вход анимации использует упругое увеличение, выход плавно уменьшает элемент и растворяет его.
+- Существующие глобальные назначения, профили приложений, тайминги, Shizuku и Zello PTT сохранены.
+- Сборка Termux теперь явно вызывает ARM64-компилятор AIDL из `$PREFIX/bin/aidl`, обходя несовместимый x86_64 AIDL из Android SDK.
+
+## Возможности проекта
+
+- Accessibility Service с `FLAG_REQUEST_FILTER_KEY_EVENTS`; служба не запрашивает доступ к тексту или содержимому окон.
+- Перехват по настраиваемому Linux scan code. Значение по умолчанию `250`, подтверждённое диагностикой на целевом телефоне.
+- Режим обучения кнопки, который запоминает первый подходящий аппаратный scan code.
+- Одиночное, двойное, тройное и длительное нажатие.
+- Глобальные назначения и профили отдельных приложений с наследованием глобальных назначений.
+- Действия: запуск приложений, цикл звуковых режимов, звонок/вибрация/без звука, фонарик, камера, скриншот, блокировка, Home, Back, Recent Apps, уведомления, быстрые настройки, меню питания, разделение экрана, мультимедиа play/pause/next/previous, регулировка громкости, настройки Android и открытие пользовательского URL.
+- Настраиваемая сила вибрации, таймеры жестов, режим только при разблокированном экране, поглощение исходного события и визуальный отклик.
+- Zello PTT: при включённом переключателе и открытом Zello сервис посылает `com.zello.ptt.down` при нажатии и `com.zello.ptt.up` при отпускании.
+- Необязательная интеграция Shizuku: проверка двух известных OEM-пакетов Essential Space/Recorder и их отключение/включение только после явного подтверждения пользователя. Действия ограничены allow-list этих двух пакетов.
+
+## Важная оговорка
+
+Исходники 0.2.0 подготовлены, но именно эту новую визуальную сборку ещё нужно собрать и проверить на устройстве. Предыдущая версия KeyPilot у тебя уже установилась и работает; новая версия меняет интерфейс и слой визуальной обратной связи, а обработчик жестов и существующие назначения оставляет без намеренной смены логики.
+
+## Сборка в Termux
+
+Требуются Java 17, Gradle 8.9, Android SDK Platform 35, Termux `aapt2` и Termux `aidl`.
+
+```bash
+cd ~/KeyPilot && bash build-termux.sh
+```
+
+Скрипт соберёт debug APK и скопирует его в `~/storage/downloads/KeyPilot-v0.2.0.apk`. Приложение использует тот же debug application ID `dev.keypilot.remapper.debug`, поэтому Android должен предложить обновить установленный KeyPilot, а не ставить вторую копию.
+
+## Первое включение
+
+1. Установи APK поверх текущей debug-версии KeyPilot.
+2. Открой раздел «Визуальный отклик», выбери стиль, цвет и длительность.
+3. Нажми «Предпросмотр анимации», чтобы посмотреть эффект до теста физической кнопки.
+4. Нажми физическую Essential Button и проверь отклик в любом приложении.
+5. При необходимости продолжай использовать режим тестирования и обучение scan code. Для проверки конфликтов не удаляй Button Mapper и не сбрасывай его назначения.
+
+## Лицензии и источники
+
+Основной код KeyPilot написан для этого проекта. Идеи распознавания жестов и обработки scan code сверялись с открытыми проектами:
+
+- [KoukeNeko/EssentialKeyTools](https://github.com/KoukeNeko/EssentialKeyTools), MIT.
+- [taher-dev/cmf-essential-remapper](https://github.com/taher-dev/cmf-essential-remapper), Apache-2.0.
+- [THE-TECH-CHANGER/NothingButtonRemapper](https://github.com/THE-TECH-CHANGER/NothingButtonRemapper), MIT.
+- [RikkaApps/Shizuku-API](https://github.com/RikkaApps/Shizuku-API), подключается как зависимость `13.1.5`.
+
+См. `THIRD_PARTY_NOTICES.md`.
+# Essential Freedom / KeyPilot engineering rules
+
+- Read the affected Kotlin files and current project state before changing code.
+- Preserve existing key remapping, AccessibilityService, Shizuku, Zello PTT ACTION_UP, torch, global actions, profiles, macros, import/export and legacy settings.
+- Do not replace working modules wholesale when a focused patch is possible.
+- Prefer platform Android APIs and existing Compose/Canvas code. Add a dependency only when its size, license, minSdk, Kotlin and Compose compatibility are verified.
+- Every adjustable numeric setting must support both a slider and direct keyboard entry, with identical bounds and synchronized state.
+- Keep all HUD appearance controls on one vertically scrollable settings screen. Do not hide core controls behind Advanced Mode or nested settings screens.
+- Keep the HUD compact, icon-first, adaptive across all visual elements, and support the dotted E / particle-tail identity.
+- Keep animation and glow choices user-configurable; avoid expensive continuous work when the overlay is hidden.
+- Before reporting success, run static regression checks and `bash build-termux.sh`. Never claim an APK exists unless the build produced it and the exact file was checked.
+- Back up every modified source file before applying a patch. On an unexpected source shape, stop without overwriting it.
+- Avoid redundant clarification questions. Inspect the repository and make a safe, reversible implementation when requirements are sufficiently clear; ask only about details that materially change behavior or safety.
+
+
+========================================
+GRADLE CONFIGURATION
+========================================
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+rootProject.name = "KeyPilot"
+include(":app")
+plugins {
+    id("com.android.application") version "8.7.2" apply false
+    id("org.jetbrains.kotlin.android") version "2.0.21" apply false
+    id("org.jetbrains.kotlin.plugin.compose") version "2.0.21" apply false
+}
+org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+org.gradle.parallel=false
+org.gradle.caching=true
+android.useAndroidX=true
+kotlin.code.style=official
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
+
+android {
+    namespace = "dev.keypilot.remapper"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "dev.keypilot.remapper"
+        minSdk = 31
+        targetSdk = 35
+        versionCode = 105
+        versionName = "1.0.4.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+
+    buildFeatures {
+        aidl = false
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
+        release {
+            isMinifyEnabled = false
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+    }
+}
+
+
+// Termux/ARM64 build: use the native Termux AIDL compiler instead of the
+// x86_64 aidl binary shipped inside the Android SDK build-tools package.
+val aidlOutputDir = layout.buildDirectory.dir("generated/aidlTermux")
+
+val generateTermuxAidl by tasks.registering(Exec::class) {
+    val aidlSource = file("src/main/aidl/dev/keypilot/remapper/shizuku/IKeyPilotShell.aidl")
+    inputs.file(aidlSource)
+    outputs.dir(aidlOutputDir)
+    doFirst {
+        aidlOutputDir.get().asFile.mkdirs()
+    }
+    commandLine(
+        "${System.getenv("PREFIX") ?: "/data/data/com.termux/files/usr"}/bin/aidl",
+        "--lang=java",
+        "-v", "1",
+        "-I", file("src/main/aidl").absolutePath,
+        "--out=${aidlOutputDir.get().asFile.absolutePath}",
+        aidlSource.absolutePath
+    )
+}
+
+android.sourceSets.getByName("main").java.srcDir(aidlOutputDir)
+
+tasks.named("preBuild").configure {
+    dependsOn(generateTermuxAidl)
+}
+
+
+
+dependencies {
+
+    implementation(platform("androidx.compose:compose-bom:2024.12.01"))
+    implementation("androidx.activity:activity-compose:1.10.0")
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.compose.ui:ui-tooling-preview")
+    implementation("androidx.compose.material3:material3")
+    debugImplementation("androidx.compose.ui:ui-tooling")
+
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
+
+    testImplementation("junit:junit:4.13.2")
+}
+
+
+========================================
+ANDROID MANIFEST
+========================================
+<?xml version='1.0' encoding='utf-8'?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <package android:name="com.zello.client" />
+        <package android:name="com.loudtalks" />
+        <package android:name="llc.itdev.incy" />
+    </queries>
+
+    <application android:allowBackup="true" android:label="Essential Freedom" android:icon="@drawable/ic_essential_freedom" android:roundIcon="@drawable/ic_keypilot" android:supportsRtl="true" android:theme="@style/AppTheme">
+
+        <activity android:name=".freedom.ui.EssentialFreedomStudioActivity" android:exported="true" android:label="Essential Freedom"><intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter></activity><activity android:name=".MainActivity" android:exported="true" android:screenOrientation="portrait">
+            </activity>
+
+        <service android:name=".KeyAccessibilityService" android:label="Essential Freedom: Essential Key" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:exported="true">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/accessibility_service_config" />
+        </service>
+        <provider android:name="rikka.shizuku.ShizukuProvider" android:authorities="${applicationId}.shizuku" android:multiprocess="false" android:enabled="true" android:exported="true" android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+    </application>
+</manifest>
+
+========================================
+SOURCE FILE INVENTORY
+========================================
+app/src/main/AndroidManifest.xml
+app/src/main/aidl/dev/keypilot/remapper/shizuku/IKeyPilotShell.aidl
+app/src/main/java/dev/keypilot/remapper/EssentialFreedomHome.kt
+app/src/main/java/dev/keypilot/remapper/GestureClassifier.kt
+app/src/main/java/dev/keypilot/remapper/GestureScheduler.kt
+app/src/main/java/dev/keypilot/remapper/HandlerGestureScheduler.kt
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt
+app/src/main/java/dev/keypilot/remapper/KeyPilotFeedbackView.kt
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomDeviceSnapshotCollector.kt
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomEdgeHudOverlay.kt
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomRuntime.kt
+app/src/main/java/dev/keypilot/remapper/freedom/actions/HandlerMacroRunner.kt
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt
+app/src/main/java/dev/keypilot/remapper/freedom/core/FreedomModels.kt
+app/src/main/java/dev/keypilot/remapper/freedom/core/ProfileResolver.kt
+app/src/main/java/dev/keypilot/remapper/freedom/data/FreedomBackupManager.kt
+app/src/main/java/dev/keypilot/remapper/freedom/data/FreedomJsonCodec.kt
+app/src/main/java/dev/keypilot/remapper/freedom/data/FreedomRepository.kt
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioActivity.kt
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt
+app/src/main/java/dev/keypilot/remapper/freedom/ui/FreedomHudPreview.kt
+app/src/main/java/dev/keypilot/remapper/freedom/ui/StudioLocalization.kt
+app/src/main/java/dev/keypilot/remapper/shizuku/ShellUserService.java
+app/src/main/res/drawable/ic_essential_freedom.xml
+app/src/main/res/drawable/ic_keypilot.xml
+app/src/main/res/values/strings.xml
+app/src/main/res/values/styles.xml
+app/src/main/res/xml/accessibility_service_config.xml
+app/src/test/java/dev/keypilot/remapper/GestureClassifierTest.kt
+
+
+========================================
+KOTLIN AND JAVA DECLARATIONS
+========================================
+
+--- FILE: app/src/main/aidl/dev/keypilot/remapper/shizuku/IKeyPilotShell.aidl ---
+1:package dev.keypilot.remapper.shizuku;
+3:interface IKeyPilotShell {
+
+--- FILE: app/src/main/java/dev/keypilot/remapper/EssentialFreedomHome.kt ---
+1:package dev.keypilot.remapper
+3:import android.view.View
+4:import androidx.activity.compose.BackHandler
+5:import androidx.compose.foundation.Canvas
+6:import androidx.compose.foundation.background
+7:import androidx.compose.foundation.border
+8:import androidx.compose.foundation.layout.Arrangement
+9:import androidx.compose.foundation.layout.Box
+10:import androidx.compose.foundation.layout.Column
+11:import androidx.compose.foundation.layout.Row
+12:import androidx.compose.foundation.layout.Spacer
+13:import androidx.compose.foundation.layout.fillMaxSize
+14:import androidx.compose.foundation.layout.fillMaxWidth
+15:import androidx.compose.foundation.layout.height
+16:import androidx.compose.foundation.layout.padding
+17:import androidx.compose.foundation.layout.size
+18:import androidx.compose.foundation.rememberScrollState
+19:import androidx.compose.foundation.shape.CircleShape
+20:import androidx.compose.foundation.shape.RoundedCornerShape
+21:import androidx.compose.foundation.verticalScroll
+22:import androidx.compose.material3.Button
+23:import androidx.compose.material3.ButtonDefaults
+24:import androidx.compose.material3.Card
+25:import androidx.compose.material3.CardDefaults
+26:import androidx.compose.material3.MaterialTheme
+27:import androidx.compose.material3.OutlinedButton
+28:import androidx.compose.material3.Surface
+29:import androidx.compose.material3.Switch
+30:import androidx.compose.material3.SwitchDefaults
+31:import androidx.compose.material3.Text
+32:import androidx.compose.material3.darkColorScheme
+33:import androidx.compose.runtime.Composable
+34:import androidx.compose.runtime.LaunchedEffect
+35:import androidx.compose.ui.Alignment
+36:import androidx.compose.ui.Modifier
+37:import androidx.compose.ui.graphics.Color
+38:import androidx.compose.ui.text.font.FontWeight
+39:import androidx.compose.ui.text.style.TextOverflow
+40:import androidx.compose.ui.unit.dp
+41:import androidx.compose.ui.unit.sp
+42:import androidx.compose.ui.viewinterop.AndroidView
+43:import java.util.Locale
+44:import kotlinx.coroutines.delay
+53:@Composable
+54:fun EssentialFreedomRoot(
+127:@Composable
+128:private fun EssentialFreedomHome(
+363:@Composable
+364:private fun DotMark() {
+384:@Composable
+385:private fun SectionTitle(title: String) {
+395:@Composable
+396:private fun SettingRow(
+433:@Composable
+434:private fun StatePill(label: String, active: Boolean) {
+453:@Composable
+454:private fun DiagnosticLine(label: String, value: String) {
+467:@Composable
+468:private fun DividerLine() {
+
+--- FILE: app/src/main/java/dev/keypilot/remapper/GestureClassifier.kt ---
+1:package dev.keypilot.remapper
+3:import android.view.KeyEvent
+10:class GestureClassifier(
+26:    fun process(event: KeyEvent) = process(event.action, event.repeatCount, event.downTime, event.eventTime)
+29:    fun process(action: Int, repeatCount: Int, downTime: Long, eventTime: Long) {
+127:    fun reset() {
+
+--- FILE: app/src/main/java/dev/keypilot/remapper/GestureScheduler.kt ---
+1:package dev.keypilot.remapper
+4:fun interface GestureTask {
+5:    fun cancel()
+9:fun interface GestureScheduler {
+10:    fun schedule(delayMs: Long, action: () -> Unit): GestureTask
+
+--- FILE: app/src/main/java/dev/keypilot/remapper/HandlerGestureScheduler.kt ---
+1:package dev.keypilot.remapper
+3:import android.os.Handler
+6:class HandlerGestureScheduler(private val handler: Handler) : GestureScheduler {
+
+--- FILE: app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt ---
+1:package dev.keypilot.remapper
+3:import dev.keypilot.remapper.freedom.actions.FreedomRuntime
+5:import android.accessibilityservice.AccessibilityService
+6:import android.accessibilityservice.AccessibilityServiceInfo
+7:import android.app.KeyguardManager
+8:import android.content.Context
+9:import android.content.Intent
+10:import android.graphics.PixelFormat
+11:import android.graphics.Typeface
+12:import android.graphics.drawable.GradientDrawable
+13:import android.hardware.camera2.CameraAccessException
+14:import android.hardware.camera2.CameraCharacteristics
+15:import android.hardware.camera2.CameraManager
+16:import android.media.AudioManager
+17:import android.net.Uri
+18:import android.os.Build
+19:import android.os.Handler
+20:import android.os.Looper
+21:import android.os.VibrationEffect
+22:import android.os.Vibrator
+23:import android.os.VibratorManager
+24:import android.provider.Settings
+25:import android.view.Gravity
+26:import android.view.KeyEvent
+27:import android.view.View
+28:import android.view.WindowManager
+29:import android.view.accessibility.AccessibilityEvent
+30:import android.widget.LinearLayout
+31:import android.widget.TextView
+32:import android.widget.Toast
+34:class KeyAccessibilityService : AccessibilityService() {
+
+--- FILE: app/src/main/java/dev/keypilot/remapper/KeyPilotFeedbackView.kt ---
+1:package dev.keypilot.remapper
+3:import android.animation.Animator
+4:import android.animation.AnimatorListenerAdapter
+5:import android.animation.ValueAnimator
+6:import android.content.Context
+7:import android.graphics.BlurMaskFilter
+8:import android.graphics.Canvas
+9:import android.graphics.Color
+10:import android.graphics.Paint
+11:import android.graphics.Path
+12:import android.graphics.RectF
+13:import android.view.View
+14:import android.view.animation.DecelerateInterpolator
+17:class KeyPilotFeedbackView(context: Context) : View(context) {
+56:    fun configure(
+86:    fun animateIn() {
+105:    fun animateOut(onFinished: (() -> Unit)? = null) {
+
+--- FILE: app/src/main/java/dev/keypilot/remapper/MainActivity.kt ---
+1:package dev.keypilot.remapper
+3:import android.Manifest
+4:import android.accessibilityservice.AccessibilityServiceInfo
+5:import androidx.activity.ComponentActivity
+6:import androidx.activity.compose.setContent
+7:import androidx.compose.runtime.getValue
+8:import androidx.compose.runtime.mutableIntStateOf
+9:import androidx.compose.runtime.mutableStateOf
+10:import androidx.compose.runtime.setValue
+11:import android.app.AlertDialog
+12:import android.app.Dialog
+13:import android.content.Context
+14:import android.content.ComponentName
+15:import android.content.ServiceConnection
+16:import android.content.Intent
+17:import android.content.BroadcastReceiver
+18:import android.content.IntentFilter
+19:import android.content.pm.PackageManager
+20:import android.content.res.ColorStateList
+21:import android.graphics.Color
+22:import android.graphics.Typeface
+23:import android.graphics.drawable.GradientDrawable
+24:import android.graphics.drawable.ColorDrawable
+25:import android.net.Uri
+26:import android.os.Bundle
+27:import android.os.IBinder
+28:import android.os.Handler
+29:import android.os.Looper
+30:import android.provider.Settings
+31:import android.view.Gravity
+32:import android.view.WindowManager
+33:import android.view.View
+34:import android.view.accessibility.AccessibilityManager
+35:import android.widget.AdapterView
+36:import android.widget.ArrayAdapter
+37:import android.widget.Button
+38:import android.widget.EditText
+39:import android.widget.LinearLayout
+40:import android.widget.ScrollView
+41:import android.widget.SeekBar
+42:import android.widget.Spinner
+43:import android.widget.Switch
+44:import android.widget.TextView
+45:import android.widget.Toast
+46:import dev.keypilot.remapper.shizuku.IKeyPilotShell
+47:import dev.keypilot.remapper.shizuku.ShellUserService
+48:import rikka.shizuku.Shizuku
+50:class MainActivity : ComponentActivity() {
+
+--- FILE: app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt ---
+1:package dev.keypilot.remapper.freedom.actions
+3:import android.Manifest
+4:import android.accessibilityservice.AccessibilityService
+5:import android.content.pm.PackageManager
+6:import android.content.Intent
+7:import android.hardware.camera2.CameraManager
+8:import android.media.AudioManager
+9:import android.net.Uri
+10:import android.os.Build
+11:import android.os.SystemClock
+12:import android.os.VibrationEffect
+13:import android.os.Vibrator
+14:import android.provider.MediaStore
+15:import android.provider.AlarmClock
+16:import android.provider.ContactsContract
+17:import android.provider.Settings
+18:import android.view.KeyEvent
+19:import dev.keypilot.remapper.freedom.core.ActionSpec
+21:data class ActionExecutionResult(val success: Boolean, val message: String)
+23:fun interface FreedomActionExecutor {
+24:    fun execute(action: ActionSpec, callback: (ActionExecutionResult) -> Unit)
+28:class AndroidFreedomActionExecutor(
+
+--- FILE: app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomDeviceSnapshotCollector.kt ---
+1:package dev.keypilot.remapper.freedom.actions
+3:import android.accessibilityservice.AccessibilityService
+4:import android.content.Intent
+5:import android.content.IntentFilter
+6:import android.media.AudioDeviceInfo
+7:import android.media.AudioManager
+8:import android.os.BatteryManager
+9:import android.os.Build
+10:import android.app.KeyguardManager
+11:import dev.keypilot.remapper.freedom.core.DeviceSnapshot
+12:import java.util.Calendar
+15:class FreedomDeviceSnapshotCollector(private val service: AccessibilityService) {
+16:    fun capture(foregroundPackageFallback: String? = null): DeviceSnapshot {
+
+--- FILE: app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomEdgeHudOverlay.kt ---
+1:package dev.keypilot.remapper.freedom.actions
+3:import android.accessibilityservice.AccessibilityService
+4:import android.animation.Animator
+5:import android.animation.AnimatorListenerAdapter
+6:import android.animation.ValueAnimator
+7:import android.content.Context
+8:import android.graphics.BlurMaskFilter
+9:import dev.keypilot.remapper.MainActivity
+10:import android.media.AudioManager
+11:import android.hardware.camera2.CameraManager
+12:import android.graphics.Canvas
+13:import android.graphics.Color
+14:import android.graphics.LinearGradient
+15:import android.graphics.Paint
+16:import android.graphics.PixelFormat
+17:import android.graphics.RectF
+18:import android.graphics.Shader
+19:import android.graphics.Typeface
+20:import android.os.Handler
+21:import android.os.Looper
+22:import android.text.TextUtils
+23:import android.text.TextPaint
+24:import android.view.Gravity
+25:import android.view.View
+26:import android.view.WindowManager
+27:import android.view.animation.AccelerateInterpolator
+28:import android.view.animation.AnticipateOvershootInterpolator
+29:import android.view.animation.BounceInterpolator
+30:import android.view.animation.DecelerateInterpolator
+31:import android.view.animation.LinearInterpolator
+32:import android.view.animation.OvershootInterpolator
+33:import dev.keypilot.remapper.freedom.core.FreedomConfiguration
+34:import dev.keypilot.remapper.freedom.core.HudSettings
+35:import dev.keypilot.remapper.freedom.core.HudTheme
+36:import dev.keypilot.remapper.freedom.data.FreedomRepository
+37:import kotlin.math.max
+38:import kotlin.math.roundToInt
+48:    fun show(
+93:    fun hide() {
+
+--- FILE: app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomRuntime.kt ---
+1:package dev.keypilot.remapper.freedom.actions
+3:import android.accessibilityservice.AccessibilityService
+4:import android.app.WallpaperManager
+5:import android.content.Context
+6:import android.os.Build
+7:import dev.keypilot.remapper.MainActivity
+8:import dev.keypilot.remapper.freedom.core.DeviceSnapshot
+9:import dev.keypilot.remapper.freedom.core.FreedomConfiguration
+10:import dev.keypilot.remapper.freedom.core.HudPalette
+11:import dev.keypilot.remapper.freedom.core.ProfileResolver
+12:import dev.keypilot.remapper.freedom.data.FreedomRepository
+13:import kotlin.math.roundToInt
+19:class FreedomRuntime(private val service: AccessibilityService) {
+28:    fun setCurrentAction(actionId: String) { currentActionId = actionId.ifBlank { "generic" } }
+94:    fun runForCurrentState(onFinished: (Boolean, String) -> Unit = { _, _ -> }): Boolean =
+97:    fun runForCurrentState(snapshot: DeviceSnapshot, onFinished: (Boolean, String) -> Unit = { _, _ -> }): Boolean {
+131:    fun showActionResult(title: String, error: Boolean, actionId: String = currentActionId) {
+156:    fun hideHud() = edgeHud.hide()
+158:    fun cancel() {
+
+--- FILE: app/src/main/java/dev/keypilot/remapper/freedom/actions/HandlerMacroRunner.kt ---
+1:package dev.keypilot.remapper.freedom.actions
+3:import android.os.Handler
+4:import android.os.Looper
+5:import dev.keypilot.remapper.freedom.core.MacroDefinition
+6:import dev.keypilot.remapper.freedom.core.MacroStep
+7:import dev.keypilot.remapper.freedom.core.MacroValidator
+10:class HandlerMacroRunner(
+16:    fun cancel() {
+21:    fun run(
+
+--- FILE: app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt ---
+1:package dev.keypilot.remapper.freedom.core
+3:enum class ActionCategory { SYSTEM, MEDIA, DEVICE, APPS, ACCESSIBILITY }
+5:data class ActionDefinition(
+15:object ActionCatalog {
+57:    fun find(id: String): ActionDefinition? = byId[id]
+
+--- FILE: app/src/main/java/dev/keypilot/remapper/freedom/core/FreedomModels.kt ---
+1:package dev.keypilot.remapper.freedom.core
+7:data class ActionSpec(
+13:sealed interface MacroStep {
+18:data class MacroDefinition(
+26:data class ProfileRule(
+35:    fun isEmpty(): Boolean = packageName.isNullOrBlank() && screenLocked == null &&
+40:data class ProfileDefinition(
+49:data class DeviceSnapshot(
+59:data class HudTheme(
+69:data class HudSettings(
+93:data class FreedomConfiguration(
+102:    fun selectedTheme(): HudTheme = themes.firstOrNull { it.id == selectedThemeId }
+107:object HudPalette {
+108:    fun adapt(theme: HudTheme, accent: Int): HudTheme {
+133:object FreedomThemePresets {
+152:object MacroValidator {
+157:    fun validate(macro: MacroDefinition): List<String> = buildList {
+
+--- FILE: app/src/main/java/dev/keypilot/remapper/freedom/core/ProfileResolver.kt ---
+1:package dev.keypilot.remapper.freedom.core
+3:object ProfileResolver {
+5:    fun resolve(profiles: List<ProfileDefinition>, device: DeviceSnapshot): ProfileDefinition? =
+11:    fun matches(rule: ProfileRule, device: DeviceSnapshot): Boolean {
+
+--- FILE: app/src/main/java/dev/keypilot/remapper/freedom/data/FreedomBackupManager.kt ---
+1:package dev.keypilot.remapper.freedom.data
+3:import android.content.Context
+4:import android.net.Uri
+5:import dev.keypilot.remapper.freedom.core.FreedomConfiguration
+6:import java.io.BufferedReader
+7:import java.io.InputStreamReader
+9:object FreedomBackupManager {
+12:    fun export(context: Context, destination: Uri, config: FreedomConfiguration): Result<Unit> = runCatching {
+19:    fun import(context: Context, source: Uri): Result<FreedomConfiguration> = runCatching {
+
+--- FILE: app/src/main/java/dev/keypilot/remapper/freedom/data/FreedomJsonCodec.kt ---
+1:package dev.keypilot.remapper.freedom.data
+3:import dev.keypilot.remapper.freedom.core.ActionSpec
+4:import dev.keypilot.remapper.freedom.core.FreedomConfiguration
+5:import dev.keypilot.remapper.freedom.core.HudSettings
+6:import dev.keypilot.remapper.freedom.core.HudTheme
+7:import dev.keypilot.remapper.freedom.core.MacroDefinition
+8:import dev.keypilot.remapper.freedom.core.MacroStep
+9:import dev.keypilot.remapper.freedom.core.ProfileDefinition
+10:import dev.keypilot.remapper.freedom.core.ProfileRule
+11:import dev.keypilot.remapper.freedom.core.FREEDOM_SCHEMA_VERSION
+12:import dev.keypilot.remapper.freedom.core.FreedomThemePresets
+13:import org.json.JSONArray
+14:import org.json.JSONObject
+16:object FreedomJsonCodec {
+17:    fun encode(config: FreedomConfiguration): String = JSONObject().apply {
+27:    fun decode(raw: String): FreedomConfiguration {
+
+--- FILE: app/src/main/java/dev/keypilot/remapper/freedom/data/FreedomRepository.kt ---
+1:package dev.keypilot.remapper.freedom.data
+3:import android.content.Context
+4:import dev.keypilot.remapper.freedom.core.FreedomConfiguration
+7:class FreedomRepository(context: Context) {
+11:    fun load(): FreedomConfiguration {
+17:    fun save(config: FreedomConfiguration): Boolean {
+
+--- FILE: app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioActivity.kt ---
+1:package dev.keypilot.remapper.freedom.ui
+3:import android.content.Intent
+4:import android.os.Bundle
+5:import androidx.activity.ComponentActivity
+6:import androidx.activity.compose.setContent
+7:import androidx.compose.material3.MaterialTheme
+8:import androidx.compose.material3.darkColorScheme
+9:import androidx.compose.ui.graphics.Color
+10:import dev.keypilot.remapper.MainActivity
+12:class EssentialFreedomStudioActivity : ComponentActivity() {
+
+--- FILE: app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt ---
+1:package dev.keypilot.remapper.freedom.ui
+3:import androidx.compose.foundation.text.KeyboardActions
+4:import androidx.compose.foundation.text.KeyboardOptions
+7:import androidx.compose.ui.text.input.KeyboardType
+8:import androidx.compose.ui.text.input.ImeAction
+9:import android.content.pm.PackageManager
+10:import android.Manifest
+11:import android.content.Context
+12:import android.app.WallpaperManager
+13:import dev.keypilot.remapper.MainActivity
+14:import androidx.activity.compose.rememberLauncherForActivityResult
+15:import androidx.activity.result.contract.ActivityResultContracts
+16:import androidx.compose.foundation.background
+17:import androidx.compose.foundation.clickable
+18:import androidx.compose.foundation.layout.Arrangement
+19:import androidx.compose.foundation.layout.Column
+20:import androidx.compose.foundation.layout.Row
+21:import androidx.compose.foundation.layout.Spacer
+22:import androidx.compose.foundation.layout.fillMaxSize
+23:import androidx.compose.foundation.layout.fillMaxWidth
+24:import androidx.compose.foundation.layout.height
+25:import androidx.compose.foundation.layout.padding
+26:import androidx.compose.foundation.layout.size
+27:import androidx.compose.foundation.layout.width
+28:import androidx.compose.foundation.lazy.LazyColumn
+29:import androidx.compose.foundation.lazy.items
+30:import androidx.compose.foundation.shape.RoundedCornerShape
+31:import androidx.compose.material3.Button
+32:import androidx.compose.material3.Card
+33:import androidx.compose.material3.CardDefaults
+34:import androidx.compose.material3.HorizontalDivider
+35:import androidx.compose.material3.NavigationBar
+36:import androidx.compose.material3.NavigationBarItem
+37:import androidx.compose.material3.OutlinedTextField
+38:import androidx.compose.material3.Slider
+39:import androidx.compose.material3.Surface
+40:import androidx.compose.material3.Switch
+41:import androidx.compose.material3.Text
+42:import androidx.compose.material3.TextButton
+43:import androidx.compose.runtime.Composable
+44:import androidx.compose.runtime.LaunchedEffect
+45:import androidx.compose.runtime.getValue
+46:import androidx.compose.runtime.mutableFloatStateOf
+47:import androidx.compose.runtime.mutableStateOf
+48:import androidx.compose.runtime.remember
+49:import androidx.compose.runtime.setValue
+50:import androidx.compose.ui.Alignment
+51:import androidx.compose.ui.Modifier
+52:import androidx.compose.ui.graphics.Color
+53:import androidx.compose.ui.graphics.toArgb
+54:import androidx.compose.ui.platform.LocalContext
+55:import androidx.compose.ui.text.font.FontWeight
+56:import androidx.compose.ui.unit.dp
+57:import androidx.compose.ui.unit.sp
+58:import dev.keypilot.remapper.freedom.core.ActionCatalog
+59:import dev.keypilot.remapper.freedom.core.ActionSpec
+60:import dev.keypilot.remapper.freedom.core.FreedomConfiguration
+61:import dev.keypilot.remapper.freedom.core.FreedomThemePresets
+62:import dev.keypilot.remapper.freedom.core.HudPalette
+63:import dev.keypilot.remapper.freedom.core.HudSettings
+64:import dev.keypilot.remapper.freedom.core.HudTheme
+65:import dev.keypilot.remapper.freedom.core.MacroDefinition
+66:import dev.keypilot.remapper.freedom.core.MacroStep
+67:import dev.keypilot.remapper.freedom.core.ProfileDefinition
+68:import dev.keypilot.remapper.freedom.core.ProfileRule
+69:import dev.keypilot.remapper.freedom.data.FreedomBackupManager
+70:import dev.keypilot.remapper.freedom.data.FreedomRepository
+71:import java.util.UUID
+72:import java.util.Locale
+73:import kotlin.math.roundToInt
+80:@Composable
+81:fun EssentialFreedomStudioScreen(onOpenLegacyControls: () -> Unit) {
+89:    fun save(next: FreedomConfiguration, message: String = "Изменения сохранены") {
+187:@Composable
+188:private fun HomePage(
+260:@Composable
+261:private fun StatCard(value: String, label: String, modifier: Modifier = Modifier) {
+270:@Composable
+271:private fun ActionsPage(advancedMode: Boolean, onAdd: (ActionSpec) -> Unit) {
+326:@Composable
+327:private fun MacrosPage(
+401:@Composable
+402:private fun ProfilesPage(
+508:@Composable
+509:private fun ConditionSwitch(label: String, enabled: Boolean, onEnabled: (Boolean) -> Unit, value: Boolean, onValue: (Boolean) -> Unit) {
+517:@Composable
+518:private fun HudPage(config: FreedomConfiguration, onChange: (HudSettings) -> Unit, onTheme: (HudTheme) -> Unit) {
+664:@Composable
+665:private fun ChoiceGrid(selected: String, options: List<Pair<String, String>>, onSelect: (String) -> Unit) {
+685:@Composable
+686:private fun ColorChannelEditor(
+737:@Composable
+738:private fun SettingSwitch(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+745:@Composable
+746:private fun SliderSetting(
+793:@Composable
+794:private fun IntSliderSetting(label: String, value: Float, min: Float, max: Float, unit: String, onChange: (Int) -> Unit) {
+823:@Composable
+824:private fun RangeSliderSetting(label: String, value: Float, min: Float, max: Float, unit: String, onChange: (Float) -> Unit) {
+853:@Composable
+854:private fun InfoCard(title: String, text: String) {
+864:private fun resolveSystemHudAccent(context: Context, fallback: Int): Int {
+877:private fun persistLegacyVisualSettings(context: Context, config: FreedomConfiguration) {
+901:private fun parseClock(value: String): Int? {
+910:private fun formatClock(minutes: Int): String = "%02d:%02d".format(minutes / 60, minutes % 60)
+912:private fun colorArgb(hue: Float, saturation: Float, brightness: Float, alpha: Int = 0xFF): Long =
+915:private fun Color.toHslComponents(): Triple<Float, Float, Float> {
+932:private fun Color.toHsv(): FloatArray = FloatArray(3).also { android.graphics.Color.colorToHSV(toArgb(), it) }
+
+--- FILE: app/src/main/java/dev/keypilot/remapper/freedom/ui/FreedomHudPreview.kt ---
+1:package dev.keypilot.remapper.freedom.ui
+3:import androidx.compose.foundation.Canvas
+4:import androidx.compose.foundation.background
+5:import androidx.compose.foundation.layout.Box
+6:import androidx.compose.foundation.layout.fillMaxSize
+7:import androidx.compose.foundation.layout.fillMaxWidth
+8:import androidx.compose.foundation.layout.height
+9:import androidx.compose.foundation.layout.padding
+10:import androidx.compose.foundation.shape.RoundedCornerShape
+11:import androidx.compose.material3.Text
+12:import androidx.compose.runtime.Composable
+13:import androidx.compose.ui.Alignment
+14:import androidx.compose.ui.Modifier
+15:import androidx.compose.ui.draw.clip
+16:import androidx.compose.ui.geometry.CornerRadius
+17:import androidx.compose.ui.geometry.Offset
+18:import androidx.compose.ui.geometry.Size
+19:import androidx.compose.ui.graphics.Color
+20:import androidx.compose.ui.graphics.nativeCanvas
+21:import androidx.compose.ui.graphics.drawscope.Stroke
+22:import androidx.compose.ui.graphics.drawscope.Fill
+23:import androidx.compose.ui.text.font.FontWeight
+24:import androidx.compose.ui.unit.dp
+25:import androidx.compose.ui.unit.sp
+26:import dev.keypilot.remapper.freedom.core.HudSettings
+27:import dev.keypilot.remapper.freedom.core.HudTheme
+28:import kotlin.math.max
+31:@Composable
+32:fun FreedomHudPreview(
+146:@Composable
+147:fun FreedomActionGlyphMark(modifier: Modifier = Modifier) {
+
+--- FILE: app/src/main/java/dev/keypilot/remapper/freedom/ui/StudioLocalization.kt ---
+1:package dev.keypilot.remapper.freedom.ui
+3:import java.util.Locale
+117:    fun text(value: String): String = if (Locale.getDefault().language.equals("ru", ignoreCase = true)) value else english[value] ?: value
+
+--- FILE: app/src/main/java/dev/keypilot/remapper/shizuku/ShellUserService.java ---
+1:package dev.keypilot.remapper.shizuku;
+3:import android.os.RemoteException;
+4:import java.io.BufferedReader;
+5:import java.io.InputStreamReader;
+6:import java.util.Arrays;
+7:import java.util.HashSet;
+8:import java.util.Set;
+
+
+========================================
+ANDROID COMPONENTS AND PERMISSIONS
+========================================
+app/src/main/java/dev/keypilot/remapper/shizuku/ShellUserService.java:11: * Small Shizuku user service. It runs as shell (UID 2000) when Shizuku is started
+app/src/main/java/dev/keypilot/remapper/shizuku/ShellUserService.java:14:public final class ShellUserService extends IKeyPilotShell.Stub {
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:5:import android.accessibilityservice.AccessibilityService
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:6:import android.accessibilityservice.AccessibilityServiceInfo
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:28:import android.view.WindowManager
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:34:class KeyAccessibilityService : AccessibilityService() {
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:36:    private val prefs by lazy { getSharedPreferences(MainActivity.PREFS, Context.MODE_PRIVATE) }
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:57:    override fun onServiceConnected() {
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:58:        super.onServiceConnected()
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:59:        val info = serviceInfo ?: AccessibilityServiceInfo()
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:61:        info.feedbackType = AccessibilityServiceInfo.FEEDBACK_GENERIC
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:62:        info.flags = info.flags or AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:67:        cameraManager = getSystemService(Context.CAMERA_SERVICE) as? CameraManager
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:70:        getSharedPreferences(MainActivity.PREFS, MODE_PRIVATE).edit()
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:227:            val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:235:            (getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager).isKeyguardLocked
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:245:                val vm = getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:249:                val v = getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:306:        startActivity(launch)
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:315:        val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:316:        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:333:        val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:335:            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:337:                startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:356:        val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:363:        val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:371:        startActivity(i)
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:376:        startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:383:        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(normalized)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:429:        getSharedPreferences(MainActivity.PREFS, MODE_PRIVATE).edit()
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:4:import android.accessibilityservice.AccessibilityServiceInfo
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:5:import androidx.activity.ComponentActivity
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:15:import android.content.ServiceConnection
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:32:import android.view.WindowManager
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:47:import dev.keypilot.remapper.shizuku.ShellUserService
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:48:import rikka.shizuku.Shizuku
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:50:class MainActivity : ComponentActivity() {
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:74:    private var receiverRegistered = false
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:75:    private var shellService: IKeyPilotShell? = null
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:78:        Shizuku.UserServiceArgs(ComponentName(packageName, ShellUserService::class.java.name))
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:85:    private val shizukuConnection = object : ServiceConnection {
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:86:        override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:88:                toast("Shizuku не вернул Binder")
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:91:            shellService = IKeyPilotShell.Stub.asInterface(service)
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:95:        override fun onServiceDisconnected(name: ComponentName?) {
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:96:            shellService = null
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:100:    private val shizukuPermissionListener = Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:102:            if (grantResult == PackageManager.PERMISSION_GRANTED) bindOEMShellService()
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:103:            else toast("Доступ Shizuku не выдан")
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:131:        Shizuku.addRequestPermissionResultListener(shizukuPermissionListener)
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:175:        if (!receiverRegistered) {
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:186:            receiverRegistered = true
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:192:        if (receiverRegistered) {
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:194:            receiverRegistered = false
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:315:            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:506:            startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:509:        diagCard.addView(button("Управление OEM-обработчиком через Shizuku") { manageOEMHandlers() })
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:686:            val am = getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:687:            am.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:705:            val am = getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:706:            am.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK).any { service ->
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:708:                si?.packageName == packageName && si.name == KeyAccessibilityService::class.java.name
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:716:            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:807:            clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:810:        dialog.window?.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:896:                (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as android.os.VibratorManager).defaultVibrator
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:899:                getSystemService(Context.VIBRATOR_SERVICE) as android.os.Vibrator
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:907:            if (!Shizuku.pingBinder()) {
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:908:                toast("Сначала запусти Shizuku и вернись сюда")
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:912:            if (Shizuku.isPreV11()) {
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:913:                toast("Нужна актуальная версия Shizuku")
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:916:            if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:917:                bindOEMShellService()
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:919:                Shizuku.requestPermission(703)
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:922:            toast("Shizuku недоступен: ${error.localizedMessage ?: error.javaClass.simpleName}")
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:927:    private fun bindOEMShellService() {
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:929:            Shizuku.bindUserService(shizukuArgs, shizukuConnection)
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:931:            toast("Не удалось запустить Shizuku service: ${error.localizedMessage ?: error.javaClass.simpleName}")
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:936:        val remote = shellService ?: return
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:946:                    .setMessage("Shizuku работает, но пакеты com.nothing.ntessentialspace и com.nothing.ntessentialrecorder не обнаружены. Никаких изменений не выполнено.")
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:968:                                    .setTitle("Ответ Shizuku")
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:973:                                toast("Ошибка Shizuku: ${error.localizedMessage ?: error.javaClass.simpleName}")
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:987:        if (launch != null) startActivity(launch)
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:989:            try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$pkg"))) }
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:990:            catch (_: Throwable) { toast("Shizuku не найден") }
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:1047:        Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener)
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:1049:            try { Shizuku.unbindUserService(shizukuArgs, shizukuConnection, true) } catch (_: Throwable) { }
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:1051:            shellService = null
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomDeviceSnapshotCollector.kt:3:import android.accessibilityservice.AccessibilityService
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomDeviceSnapshotCollector.kt:15:class FreedomDeviceSnapshotCollector(private val service: AccessibilityService) {
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomDeviceSnapshotCollector.kt:17:        val keyguard = service.getSystemService(KeyguardManager::class.java)
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomDeviceSnapshotCollector.kt:18:        val audio = service.getSystemService(AudioManager::class.java)
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:4:import android.accessibilityservice.AccessibilityService
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:27:/** Runtime adapter. Instantiate from KeyAccessibilityService, not from an Activity. */
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:29:    private val service: AccessibilityService,
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:42:            "global_back" -> service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:43:            "global_home" -> service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:44:            "global_recents" -> service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_RECENTS)
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:45:            "notifications" -> service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS)
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:46:            "quick_settings" -> service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS)
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:47:            "lock_screen" -> Build.VERSION.SDK_INT >= 28 && service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN)
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:48:            "take_screenshot" -> Build.VERSION.SDK_INT >= 28 && service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT)
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:49:            "power_dialog" -> service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_POWER_DIALOG)
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:50:            "split_screen" -> service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN)
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:51:            "accessibility_button" -> Build.VERSION.SDK_INT >= 26 && service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_ACCESSIBILITY_BUTTON)
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:86:        val camera = service.getSystemService(CameraManager::class.java) ?: return false
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:96:        val audio = service.getSystemService(AudioManager::class.java) ?: return false
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:102:        val audio = service.getSystemService(AudioManager::class.java) ?: return false
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:113:        service.startActivity(intent)
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:119:        if (intent.resolveActivity(service.packageManager) == null) return false
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:120:        service.startActivity(intent)
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:138:        val vibrator = service.getSystemService(Vibrator::class.java) ?: return false
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomRuntime.kt:3:import android.accessibilityservice.AccessibilityService
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomRuntime.kt:7:import dev.keypilot.remapper.MainActivity
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomRuntime.kt:16: * Service-side bridge. Keeps the legacy Visual response controls and the new Studio
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomRuntime.kt:19:class FreedomRuntime(private val service: AccessibilityService) {
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomRuntime.kt:21:    private val legacy = service.getSharedPreferences(MainActivity.PREFS, Context.MODE_PRIVATE)
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomEdgeHudOverlay.kt:3:import android.accessibilityservice.AccessibilityService
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomEdgeHudOverlay.kt:9:import dev.keypilot.remapper.MainActivity
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomEdgeHudOverlay.kt:26:import android.view.WindowManager
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomEdgeHudOverlay.kt:41:internal class FreedomEdgeHudOverlay(private val service: AccessibilityService) {
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomEdgeHudOverlay.kt:43:    private val windowManager = service.getSystemService(WindowManager::class.java)
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomEdgeHudOverlay.kt:64:            val params = WindowManager.LayoutParams(
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomEdgeHudOverlay.kt:65:                WindowManager.LayoutParams.MATCH_PARENT,
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomEdgeHudOverlay.kt:66:                WindowManager.LayoutParams.MATCH_PARENT,
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomEdgeHudOverlay.kt:67:                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomEdgeHudOverlay.kt:68:                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomEdgeHudOverlay.kt:69:                    WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomEdgeHudOverlay.kt:70:                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomEdgeHudOverlay.kt:136:        private val audioManager = context.getSystemService(AudioManager::class.java)
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomEdgeHudOverlay.kt:137:        private val cameraManager = context.getSystemService(CameraManager::class.java)
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomEdgeHudOverlay.kt:195:            val visualPrefs = context.getSharedPreferences(MainActivity.PREFS, Context.MODE_PRIVATE)
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioActivity.kt:5:import androidx.activity.ComponentActivity
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioActivity.kt:10:import dev.keypilot.remapper.MainActivity
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioActivity.kt:12:class EssentialFreedomStudioActivity : ComponentActivity() {
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioActivity.kt:29:                        startActivity(Intent(this, MainActivity::class.java))
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:13:import dev.keypilot.remapper.MainActivity
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:14:import androidx.activity.compose.rememberLauncherForActivityResult
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:15:import androidx.activity.result.contract.ActivityResultContracts
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:96:    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:103:    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:274:    val cameraPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { cameraGranted = it }
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:520:    val hudPrefs = remember(context) { context.getSharedPreferences(MainActivity.PREFS, Context.MODE_PRIVATE) }
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:883:    context.getSharedPreferences(MainActivity.PREFS, Context.MODE_PRIVATE).edit()
+app/src/main/AndroidManifest.xml:4:    <uses-permission android:name="android.permission.VIBRATE" />
+app/src/main/AndroidManifest.xml:5:    <uses-permission android:name="android.permission.CAMERA" />
+app/src/main/AndroidManifest.xml:6:    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+app/src/main/AndroidManifest.xml:7:    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+app/src/main/AndroidManifest.xml:21:        <activity android:name=".freedom.ui.EssentialFreedomStudioActivity" android:exported="true" android:label="Essential Freedom"><intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter></activity><activity android:name=".MainActivity" android:exported="true" android:screenOrientation="portrait">
+app/src/main/AndroidManifest.xml:24:        <service android:name=".KeyAccessibilityService" android:label="Essential Freedom: Essential Key" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:exported="true">
+app/src/main/AndroidManifest.xml:26:                <action android:name="android.accessibilityservice.AccessibilityService" />
+app/src/main/AndroidManifest.xml:30:        <provider android:name="rikka.shizuku.ShizukuProvider" android:authorities="${applicationId}.shizuku" android:multiprocess="false" android:enabled="true" android:exported="true" android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+
+
+========================================
+ACTION AND GESTURE REFERENCES
+========================================
+app/src/main/java/dev/keypilot/remapper/GestureClassifier.kt:10:class GestureClassifier(
+app/src/main/java/dev/keypilot/remapper/GestureClassifier.kt:11:    private val scheduler: GestureScheduler,
+app/src/main/java/dev/keypilot/remapper/GestureClassifier.kt:14:    private val onGesture: (Gesture) -> Unit,
+app/src/main/java/dev/keypilot/remapper/GestureClassifier.kt:17:    enum class Gesture { SINGLE, DOUBLE, TRIPLE, LONG }
+app/src/main/java/dev/keypilot/remapper/GestureClassifier.kt:23:    private var longTask: GestureTask? = null
+app/src/main/java/dev/keypilot/remapper/GestureClassifier.kt:24:    private var multiTapTask: GestureTask? = null
+app/src/main/java/dev/keypilot/remapper/GestureClassifier.kt:61:                onGesture(Gesture.LONG)
+app/src/main/java/dev/keypilot/remapper/GestureClassifier.kt:77:            onGesture(Gesture.LONG)
+app/src/main/java/dev/keypilot/remapper/GestureClassifier.kt:92:                onGesture(Gesture.LONG)
+app/src/main/java/dev/keypilot/remapper/GestureClassifier.kt:102:            onGesture(Gesture.TRIPLE)
+app/src/main/java/dev/keypilot/remapper/GestureClassifier.kt:110:                    1 -> onGesture(Gesture.SINGLE)
+app/src/main/java/dev/keypilot/remapper/GestureClassifier.kt:111:                    2 -> onGesture(Gesture.DOUBLE)
+app/src/main/java/dev/keypilot/remapper/shizuku/ShellUserService.java:11: * Small Shizuku user service. It runs as shell (UID 2000) when Shizuku is started
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:40:    private var classifier: GestureClassifier? = null
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:47:    private var hudDismiss = Runnable { hideHud() }
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:90:        classifier = GestureClassifier(
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:91:            scheduler = HandlerGestureScheduler(mainHandler),
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:97:                        configuredAction(gesture) != "none"
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:102:            onGesture = { gesture ->
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:104:                    GestureClassifier.Gesture.SINGLE -> "single"
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:105:                    GestureClassifier.Gesture.DOUBLE -> "double"
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:106:                    GestureClassifier.Gesture.TRIPLE -> "triple"
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:107:                    GestureClassifier.Gesture.LONG -> "long"
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:109:                val action = configuredAction(key)
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:123:                        freedomRuntime.setCurrentAction(action)
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:124:                        executeAction(action)
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:135:    private fun configuredAction(gesture: String): String {
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:138:            ?: prefs.getString("global_$gesture", defaultAction(gesture))
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:142:    private fun defaultAction(gesture: String): String = when (gesture) {
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:256:    private fun executeAction(action: String) {
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:295:        val ok = performGlobalAction(action)
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:390:        if (prefs.getBoolean("hud_enabled", true)) showHud(message, error)
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:393:    private fun showHud(message: String, error: Boolean) {
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:396:                freedomRuntime.showActionResult(message, error)
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:404:    private fun hideHud() {
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:406:            freedomRuntime.hideHud()
+app/src/main/java/dev/keypilot/remapper/KeyAccessibilityService.kt:427:        hideHud()
+app/src/main/java/dev/keypilot/remapper/KeyPilotFeedbackView.kt:175:        val kind = identifyAction(message)
+app/src/main/java/dev/keypilot/remapper/KeyPilotFeedbackView.kt:361:    private fun identifyAction(value: String): String {
+app/src/main/java/dev/keypilot/remapper/HandlerGestureScheduler.kt:6:class HandlerGestureScheduler(private val handler: Handler) : GestureScheduler {
+app/src/main/java/dev/keypilot/remapper/HandlerGestureScheduler.kt:7:    override fun schedule(delayMs: Long, action: () -> Unit): GestureTask {
+app/src/main/java/dev/keypilot/remapper/HandlerGestureScheduler.kt:10:        return GestureTask { handler.removeCallbacks(runnable) }
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:48:import rikka.shizuku.Shizuku
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:72:    private var selectedProfile = ""
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:78:        Shizuku.UserServiceArgs(ComponentName(packageName, ShellUserService::class.java.name))
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:88:                toast("Shizuku не вернул Binder")
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:100:    private val shizukuPermissionListener = Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:103:            else toast("Доступ Shizuku не выдан")
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:122:    data class ActionOption(val id: String, val label: String) {
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:131:        Shizuku.addRequestPermissionResultListener(shizukuPermissionListener)
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:132:        selectedProfile = prefs.getString("selected_profile", "") ?: ""
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:163:                onHudChange = { enabled ->
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:177:                addAction("dev.keypilot.remapper.KEY_LEARNED")
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:178:                addAction("dev.keypilot.remapper.KEY_EVENT")
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:422:        val profileIndex = profileEntries.indexOfFirst { it.packageName == selectedProfile }.coerceAtLeast(0)
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:430:                selectedProfile = profileEntries.getOrNull(position)?.packageName ?: ""
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:431:                prefs.edit().putString("selected_profile", selectedProfile).apply()
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:432:                renderProfileRows()
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:435:        renderProfileRows()
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:509:        diagCard.addView(button("Управление OEM-обработчиком через Shizuku") { manageOEMHandlers() })
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:530:    private fun renderProfileRows() {
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:533:        if (selectedProfile.isBlank()) {
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:542:        val pkg = selectedProfile
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:598:            if (allowInherit) add(ActionOption("inherit", "Использовать глобальное действие"))
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:602:        val default = if (prefKey.startsWith("global_")) defaultForGesture(gesture) else "inherit"
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:619:                else row.animate().scaleX(1.012f).scaleY(1.012f).setDuration(90L).withEndAction {
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:626:    private fun actionOptions(): List<ActionOption> {
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:628:            ActionOption("none", "Ничего не делать"),
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:629:            ActionOption("ringer_cycle", "Цикл звука: Звонок → Вибро → Без звука"),
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:630:            ActionOption("ringer_normal", "Звуковой режим: Звонок"),
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:631:            ActionOption("ringer_vibrate", "Звуковой режим: Вибрация"),
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:632:            ActionOption("ringer_silent", "Звуковой режим: Без звука"),
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:633:            ActionOption("flashlight", "Переключить фонарик"),
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:634:            ActionOption("media_play_pause", "Музыка: Play / Pause"),
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:635:            ActionOption("media_next", "Музыка: Следующий трек"),
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:636:            ActionOption("media_previous", "Музыка: Предыдущий трек"),
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:637:            ActionOption("volume_up", "Громкость +"),
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:638:            ActionOption("volume_down", "Громкость −"),
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:639:            ActionOption("camera", "Открыть камеру"),
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:640:            ActionOption("screenshot", "Сделать скриншот"),
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:641:            ActionOption("lock", "Заблокировать экран"),
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:642:            ActionOption("home", "Главный экран"),
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:643:            ActionOption("back", "Назад"),
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:644:            ActionOption("recents", "Недавние приложения"),
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:645:            ActionOption("notifications", "Открыть уведомления"),
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:646:            ActionOption("quick_settings", "Открыть быстрые настройки"),
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:647:            ActionOption("dismiss_shade", "Закрыть панель уведомлений"),
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:648:            ActionOption("power_menu", "Открыть меню питания"),
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:649:            ActionOption("split_screen", "Разделение экрана"),
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:650:            ActionOption("settings", "Открыть настройки Android"),
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:651:            ActionOption("open_url", "Открыть заданную ссылку")
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:653:        val appActions = apps.map { ActionOption("app|${it.packageName}", "Приложение · ${it.label}") }
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:654:        return builtIns + appActions
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:657:    private fun defaultForGesture(gesture: String): String = when (gesture) {
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:907:            if (!Shizuku.pingBinder()) {
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:908:                toast("Сначала запусти Shizuku и вернись сюда")
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:912:            if (Shizuku.isPreV11()) {
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:913:                toast("Нужна актуальная версия Shizuku")
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:916:            if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:919:                Shizuku.requestPermission(703)
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:922:            toast("Shizuku недоступен: ${error.localizedMessage ?: error.javaClass.simpleName}")
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:929:            Shizuku.bindUserService(shizukuArgs, shizukuConnection)
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:931:            toast("Не удалось запустить Shizuku service: ${error.localizedMessage ?: error.javaClass.simpleName}")
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:946:                    .setMessage("Shizuku работает, но пакеты com.nothing.ntessentialspace и com.nothing.ntessentialrecorder не обнаружены. Никаких изменений не выполнено.")
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:968:                                    .setTitle("Ответ Shizuku")
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:973:                                toast("Ошибка Shizuku: ${error.localizedMessage ?: error.javaClass.simpleName}")
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:990:            catch (_: Throwable) { toast("Shizuku не найден") }
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:1047:        Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener)
+app/src/main/java/dev/keypilot/remapper/MainActivity.kt:1049:            try { Shizuku.unbindUserService(shizukuArgs, shizukuConnection, true) } catch (_: Throwable) { }
+app/src/main/java/dev/keypilot/remapper/GestureScheduler.kt:4:fun interface GestureTask {
+app/src/main/java/dev/keypilot/remapper/GestureScheduler.kt:9:fun interface GestureScheduler {
+app/src/main/java/dev/keypilot/remapper/GestureScheduler.kt:10:    fun schedule(delayMs: Long, action: () -> Unit): GestureTask
+app/src/main/java/dev/keypilot/remapper/EssentialFreedomHome.kt:70:    onHudChange: (Boolean) -> Unit,
+app/src/main/java/dev/keypilot/remapper/EssentialFreedomHome.kt:114:                    onHudChange = onHudChange,
+app/src/main/java/dev/keypilot/remapper/EssentialFreedomHome.kt:138:    onHudChange: (Boolean) -> Unit,
+app/src/main/java/dev/keypilot/remapper/EssentialFreedomHome.kt:264:                onCheckedChange = onHudChange
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:19:import dev.keypilot.remapper.freedom.core.ActionSpec
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:21:data class ActionExecutionResult(val success: Boolean, val message: String)
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:23:fun interface FreedomActionExecutor {
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:24:    fun execute(action: ActionSpec, callback: (ActionExecutionResult) -> Unit)
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:28:class AndroidFreedomActionExecutor(
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:30:) : FreedomActionExecutor {
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:33:    override fun execute(action: ActionSpec, callback: (ActionExecutionResult) -> Unit) {
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:35:            .getOrElse { ActionExecutionResult(false, it.message ?: "Не удалось выполнить действие") }
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:39:    private fun executeNow(action: ActionSpec): ActionExecutionResult {
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:40:        if (!action.enabled) return ActionExecutionResult(true, "Действие пропущено")
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:42:            "global_back" -> service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:43:            "global_home" -> service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:44:            "global_recents" -> service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_RECENTS)
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:45:            "notifications" -> service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS)
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:46:            "quick_settings" -> service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS)
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:47:            "lock_screen" -> Build.VERSION.SDK_INT >= 28 && service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN)
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:48:            "take_screenshot" -> Build.VERSION.SDK_INT >= 28 && service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT)
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:49:            "power_dialog" -> service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_POWER_DIALOG)
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:50:            "split_screen" -> service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN)
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:51:            "accessibility_button" -> Build.VERSION.SDK_INT >= 26 && service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_ACCESSIBILITY_BUTTON)
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:79:            else -> return ActionExecutionResult(false, "Действие ${action.id} не поддерживается этой сборкой")
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomActionExecutor.kt:81:        return ActionExecutionResult(success, if (success) "Выполнено" else "Действие недоступно или не выполнено")
+app/src/main/java/dev/keypilot/remapper/freedom/actions/HandlerMacroRunner.kt:5:import dev.keypilot.remapper.freedom.core.MacroDefinition
+app/src/main/java/dev/keypilot/remapper/freedom/actions/HandlerMacroRunner.kt:6:import dev.keypilot.remapper.freedom.core.MacroStep
+app/src/main/java/dev/keypilot/remapper/freedom/actions/HandlerMacroRunner.kt:7:import dev.keypilot.remapper.freedom.core.MacroValidator
+app/src/main/java/dev/keypilot/remapper/freedom/actions/HandlerMacroRunner.kt:10:class HandlerMacroRunner(
+app/src/main/java/dev/keypilot/remapper/freedom/actions/HandlerMacroRunner.kt:11:    private val executor: FreedomActionExecutor,
+app/src/main/java/dev/keypilot/remapper/freedom/actions/HandlerMacroRunner.kt:22:        macro: MacroDefinition,
+app/src/main/java/dev/keypilot/remapper/freedom/actions/HandlerMacroRunner.kt:30:        val errors = MacroValidator.validate(macro)
+app/src/main/java/dev/keypilot/remapper/freedom/actions/HandlerMacroRunner.kt:48:                is MacroStep.Delay -> handler.postDelayed({ runAt(index + 1) }, step.millis)
+app/src/main/java/dev/keypilot/remapper/freedom/actions/HandlerMacroRunner.kt:49:                is MacroStep.Action -> if (!step.spec.enabled) {
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomRuntime.kt:10:import dev.keypilot.remapper.freedom.core.HudPalette
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomRuntime.kt:11:import dev.keypilot.remapper.freedom.core.ProfileResolver
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomRuntime.kt:22:    private val executor = AndroidFreedomActionExecutor(service)
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomRuntime.kt:23:    private val macroRunner = HandlerMacroRunner(executor)
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomRuntime.kt:25:    private val edgeHud = FreedomEdgeHudOverlay(service)
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomRuntime.kt:26:    @Volatile private var currentActionId: String = "generic"
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomRuntime.kt:28:    fun setCurrentAction(actionId: String) { currentActionId = actionId.ifBlank { "generic" } }
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomRuntime.kt:87:        val updatedTheme = if (hud.adaptiveColors || useSystem) HudPalette.adapt(sourceTheme, accent) else sourceTheme
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomRuntime.kt:99:        val profile = ProfileResolver.resolve(config.profiles, snapshot) ?: return false
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomRuntime.kt:103:        edgeHud.show(macro.name, localized("ЗАПУСК СЦЕНАРИЯ", "STARTING SEQUENCE"), config, autoDismissMs = null, actionId = "macro")
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomRuntime.kt:107:                edgeHud.show(
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomRuntime.kt:116:                edgeHud.show(
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomRuntime.kt:131:    fun showActionResult(title: String, error: Boolean, actionId: String = currentActionId) {
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomRuntime.kt:137:                HudPalette.adapt(active, errorRed)
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomRuntime.kt:144:        edgeHud.show(
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomRuntime.kt:156:    fun hideHud() = edgeHud.hide()
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomRuntime.kt:160:        edgeHud.hide()
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomEdgeHudOverlay.kt:34:import dev.keypilot.remapper.freedom.core.HudSettings
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomEdgeHudOverlay.kt:35:import dev.keypilot.remapper.freedom.core.HudTheme
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomEdgeHudOverlay.kt:41:internal class FreedomEdgeHudOverlay(private val service: AccessibilityService) {
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomEdgeHudOverlay.kt:113:        private var theme: HudTheme = dev.keypilot.remapper.freedom.core.FreedomThemePresets.default
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomEdgeHudOverlay.kt:114:        private var settings: HudSettings = HudSettings()
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomEdgeHudOverlay.kt:131:        private var showActionIcon = true
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomEdgeHudOverlay.kt:188:        fun update(title: String, detail: String, theme: HudTheme, settings: HudSettings, actionId: String) {
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomEdgeHudOverlay.kt:196:            showActionIcon = visualPrefs.getBoolean("hud_show_action_icon", true)
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomEdgeHudOverlay.kt:201:        fun animateIn(next: HudSettings) {
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomEdgeHudOverlay.kt:272:            val showLabel = settings.showActionLabel
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomEdgeHudOverlay.kt:274:                showLabel && showActionIcon -> maxOf(34, (densityScale * 28f).roundToInt())
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomEdgeHudOverlay.kt:276:                showActionIcon -> maxOf(8, (densityScale * 20f).roundToInt())
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomEdgeHudOverlay.kt:353:            val visualAction = resolveGlyphAction(actionId, title, detail, ringerMode, torchHint, torchAvailable)
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomEdgeHudOverlay.kt:354:            drawActionGlyph(canvas, rect, accent, text, alpha, densityScale, settings.particleTrail,
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomEdgeHudOverlay.kt:355:                showLabel, showActionIcon, glyphStyle, visualAction)
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomEdgeHudOverlay.kt:442:        private fun resolveGlyphAction(
+app/src/main/java/dev/keypilot/remapper/freedom/actions/FreedomEdgeHudOverlay.kt:489:        private fun drawActionGlyph(
+app/src/main/java/dev/keypilot/remapper/freedom/data/FreedomJsonCodec.kt:3:import dev.keypilot.remapper.freedom.core.ActionSpec
+app/src/main/java/dev/keypilot/remapper/freedom/data/FreedomJsonCodec.kt:5:import dev.keypilot.remapper.freedom.core.HudSettings
+app/src/main/java/dev/keypilot/remapper/freedom/data/FreedomJsonCodec.kt:6:import dev.keypilot.remapper.freedom.core.HudTheme
+app/src/main/java/dev/keypilot/remapper/freedom/data/FreedomJsonCodec.kt:7:import dev.keypilot.remapper.freedom.core.MacroDefinition
+app/src/main/java/dev/keypilot/remapper/freedom/data/FreedomJsonCodec.kt:8:import dev.keypilot.remapper.freedom.core.MacroStep
+app/src/main/java/dev/keypilot/remapper/freedom/data/FreedomJsonCodec.kt:9:import dev.keypilot.remapper.freedom.core.ProfileDefinition
+app/src/main/java/dev/keypilot/remapper/freedom/data/FreedomJsonCodec.kt:10:import dev.keypilot.remapper.freedom.core.ProfileRule
+app/src/main/java/dev/keypilot/remapper/freedom/data/FreedomJsonCodec.kt:39:            hud = root.optJSONObject("hud")?.let(::hudFromJson) ?: HudSettings(),
+app/src/main/java/dev/keypilot/remapper/freedom/data/FreedomJsonCodec.kt:44:    private fun HudSettings.toJson() = JSONObject().apply {
+app/src/main/java/dev/keypilot/remapper/freedom/data/FreedomJsonCodec.kt:50:        put("showActionLabel", showActionLabel); put("animationStyle", animationStyle)
+app/src/main/java/dev/keypilot/remapper/freedom/data/FreedomJsonCodec.kt:56:    private fun hudFromJson(json: JSONObject): HudSettings {
+app/src/main/java/dev/keypilot/remapper/freedom/data/FreedomJsonCodec.kt:62:        return HudSettings(
+app/src/main/java/dev/keypilot/remapper/freedom/data/FreedomJsonCodec.kt:75:        showActionLabel = json.optBoolean("showActionLabel", false),
+app/src/main/java/dev/keypilot/remapper/freedom/data/FreedomJsonCodec.kt:86:    private fun HudTheme.toJson() = JSONObject().apply {
+app/src/main/java/dev/keypilot/remapper/freedom/data/FreedomJsonCodec.kt:91:    private fun themeFromJson(json: JSONObject) = HudTheme(
+app/src/main/java/dev/keypilot/remapper/freedom/data/FreedomJsonCodec.kt:97:    private fun MacroDefinition.toJson() = JSONObject().apply {
+app/src/main/java/dev/keypilot/remapper/freedom/data/FreedomJsonCodec.kt:101:                is MacroStep.Action -> JSONObject().put("type", "action").put("id", step.spec.id)
+app/src/main/java/dev/keypilot/remapper/freedom/data/FreedomJsonCodec.kt:103:                is MacroStep.Delay -> JSONObject().put("type", "delay").put("millis", step.millis)
+app/src/main/java/dev/keypilot/remapper/freedom/data/FreedomJsonCodec.kt:108:    private fun macroFromJson(json: JSONObject): MacroDefinition {
+app/src/main/java/dev/keypilot/remapper/freedom/data/FreedomJsonCodec.kt:111:                "action" -> MacroStep.Action(ActionSpec(
+app/src/main/java/dev/keypilot/remapper/freedom/data/FreedomJsonCodec.kt:115:                "delay" -> MacroStep.Delay(step.optLong("millis", 300).coerceIn(1, 60_000))
+app/src/main/java/dev/keypilot/remapper/freedom/data/FreedomJsonCodec.kt:119:        return MacroDefinition(
+app/src/main/java/dev/keypilot/remapper/freedom/data/FreedomJsonCodec.kt:120:            id = json.getString("id"), name = json.optString("name", "Macro"), steps = steps,
+app/src/main/java/dev/keypilot/remapper/freedom/data/FreedomJsonCodec.kt:125:    private fun ProfileDefinition.toJson() = JSONObject().apply {
+app/src/main/java/dev/keypilot/remapper/freedom/data/FreedomJsonCodec.kt:135:    private fun profileFromJson(json: JSONObject): ProfileDefinition {
+app/src/main/java/dev/keypilot/remapper/freedom/data/FreedomJsonCodec.kt:137:        return ProfileDefinition(
+app/src/main/java/dev/keypilot/remapper/freedom/data/FreedomJsonCodec.kt:138:            id = json.getString("id"), name = json.optString("name", "Profile"),
+app/src/main/java/dev/keypilot/remapper/freedom/data/FreedomJsonCodec.kt:142:            rule = ProfileRule(
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:3:import androidx.compose.foundation.text.KeyboardActions
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:8:import androidx.compose.ui.text.input.ImeAction
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:58:import dev.keypilot.remapper.freedom.core.ActionCatalog
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:59:import dev.keypilot.remapper.freedom.core.ActionSpec
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:62:import dev.keypilot.remapper.freedom.core.HudPalette
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:63:import dev.keypilot.remapper.freedom.core.HudSettings
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:64:import dev.keypilot.remapper.freedom.core.HudTheme
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:65:import dev.keypilot.remapper.freedom.core.MacroDefinition
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:66:import dev.keypilot.remapper.freedom.core.MacroStep
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:67:import dev.keypilot.remapper.freedom.core.ProfileDefinition
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:68:import dev.keypilot.remapper.freedom.core.ProfileRule
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:87:    var selectedMacroId by remember { mutableStateOf(config.macros.firstOrNull()?.id.orEmpty()) }
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:115:                    FreedomActionGlyphMark(Modifier.size(28.dp))
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:125:                    onOpenHudSettings = { tab = StudioTab.HUD },
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:129:                StudioTab.ACTIONS -> ActionsPage(advancedMode = config.advancedMode, onAdd = { spec ->
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:130:                    val existing = config.macros.firstOrNull { it.id == selectedMacroId } ?: config.macros.firstOrNull()
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:131:                    val macro = existing ?: MacroDefinition(UUID.randomUUID().toString(), StudioLocalization.text("Новый макрос"), emptyList())
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:132:                    val updated = macro.copy(steps = macro.steps + MacroStep.Action(spec))
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:133:                    val nextMacros = if (config.macros.any { it.id == macro.id }) config.macros.map { if (it.id == macro.id) updated else it }
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:135:                    selectedMacroId = macro.id
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:136:                    save(config.copy(macros = nextMacros), StudioLocalization.text("Действие добавлено в макрос") + " «${macro.name}»")
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:138:                StudioTab.MACROS -> MacrosPage(config, selectedMacroId,
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:139:                    onSelect = { selectedMacroId = it },
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:141:                        val macro = MacroDefinition(UUID.randomUUID().toString(), StudioLocalization.text("Новый макрос") + " ${config.macros.size + 1}", emptyList())
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:142:                        selectedMacroId = macro.id
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:148:                        selectedMacroId = config.macros.firstOrNull { it.id != id }?.id.orEmpty()
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:153:                    onMacroSettings = { id, enabled, stopOnError ->
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:159:                        save(config.copy(macros = config.macros.map { if (it.id == id) it.copy(steps = it.steps + MacroStep.Delay(millis)) else it }))
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:162:                StudioTab.PROFILES -> ProfilesPage(config,
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:167:                StudioTab.HUD -> HudPage(config, onChange = { save(config.copy(hud = it)) }, onTheme = { theme ->
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:169:                    val nextHud = if (theme.id == "custom") config.hud.copy(adaptiveColors = false, useSystemColor = false) else config.hud
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:170:                    save(config.copy(themes = themes, selectedThemeId = theme.id, hud = nextHud))
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:192:    onOpenHudSettings: () -> Unit,
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:200:        resolveSystemHudAccent(context, previewBaseTheme.accentArgb.toInt())
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:202:    val previewTheme = if (config.hud.adaptiveColors || config.hud.useSystemColor) HudPalette.adapt(previewBaseTheme, previewAccent) else previewBaseTheme
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:210:        item { FreedomHudPreview(previewTheme, config.hud, actionId = "torch_toggle") }
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:216:                    Button(onClick = onOpenHudSettings, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) { Text(StudioLocalization.text("Открыть настройки оформления")) }
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:230:                StatCard("${ActionCatalog.all.size}", StudioLocalization.text("ДЕЙСТВИЙ"), Modifier.weight(1f))
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:271:private fun ActionsPage(advancedMode: Boolean, onAdd: (ActionSpec) -> Unit) {
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:279:    val visibleCatalog = if (advancedMode) ActionCatalog.all else ActionCatalog.all.filter { it.id in simpleIds }
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:317:                            onAdd(ActionSpec(action.id, args))
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:327:private fun MacrosPage(
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:329:    selectedMacroId: String,
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:335:    onMacroSettings: (String, Boolean, Boolean) -> Unit,
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:338:    val selected = config.macros.firstOrNull { it.id == selectedMacroId } ?: config.macros.firstOrNull()
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:363:                            onMacroSettings(selected.id, it, selected.stopOnError)
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:366:                            onMacroSettings(selected.id, selected.enabled, it)
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:384:                        is MacroStep.Action -> ActionCatalog.find(step.spec.id)?.title?.let { StudioLocalization.text(it) } ?: step.spec.id
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:385:                        is MacroStep.Delay -> StudioLocalization.text("Пауза ") + "${step.millis} ${StudioLocalization.text("мс")}"
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:402:private fun ProfilesPage(
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:404:    onCreate: (ProfileDefinition) -> Unit,
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:460:                            val rule = ProfileRule(
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:471:                                onCreate(ProfileDefinition(UUID.randomUUID().toString(), name.trim(), rule,
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:518:private fun HudPage(config: FreedomConfiguration, onChange: (HudSettings) -> Unit, onTheme: (HudTheme) -> Unit) {
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:521:    var showActionIcon by remember { mutableStateOf(hudPrefs.getBoolean("hud_show_action_icon", true)) }
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:525:        resolveSystemHudAccent(context, baseTheme.accentArgb.toInt())
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:527:    val theme = if (config.hud.adaptiveColors || config.hud.useSystemColor) HudPalette.adapt(baseTheme, systemAccent) else baseTheme
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:540:    var previewAction by remember { mutableStateOf("torch_toggle") }
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:542:    val previewActions = listOf(
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:569:        item { FreedomHudPreview(theme, config.hud, actionId = previewAction, showActionIcon = showActionIcon, glyphStyle = glyphStyle) }
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:572:            ChoiceGrid(previewAction, previewActions) { previewAction = it }
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:598:                onTheme(HudTheme("custom", "Custom", colorArgb(h, s, v, 0xD9), colorArgb(glowHue, glowSat, glowValue), colorArgb(accentHue, accentSat, accentValue), colorArgb(textHue, textSat, textValue)))
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:602:                onTheme(HudTheme("custom", "Custom", colorArgb(fillHue, fillSat, fillValue, 0xD9), colorArgb(h, s, v), colorArgb(accentHue, accentSat, accentValue), colorArgb(textHue, textSat, textValue)))
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:606:                onTheme(HudTheme("custom", "Custom", colorArgb(fillHue, fillSat, fillValue, 0xD9), colorArgb(glowHue, glowSat, glowValue), colorArgb(h, s, v), colorArgb(textHue, textSat, textValue)))
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:610:                onTheme(HudTheme("custom", "Custom", colorArgb(fillHue, fillSat, fillValue, 0xD9), colorArgb(glowHue, glowSat, glowValue), colorArgb(accentHue, accentSat, accentValue), colorArgb(h, s, v)))
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:631:            SettingSwitch(StudioLocalization.text("Показывать иконку действия"), showActionIcon) {
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:632:                showActionIcon = it
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:643:            SettingSwitch(StudioLocalization.text("Показывать подпись действия"), config.hud.showActionLabel) { onChange(config.hud.copy(showActionLabel = it)) }
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:649:                config.hud.showActionLabel && showActionIcon -> maxOf(34, (config.hud.iconScale * 28f).roundToInt())
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:650:                config.hud.showActionLabel -> 28
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:651:                showActionIcon -> maxOf(8, (config.hud.iconScale * 20f).roundToInt())
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:776:                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:777:                keyboardActions = KeyboardActions(onDone = {
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:809:                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:810:                keyboardActions = KeyboardActions(onDone = { editing = false; text = value.roundToInt().toString() }),
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:839:                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:840:                keyboardActions = KeyboardActions(onDone = { editing = false; text = String.format(Locale.US, "%.1f", value) }),
+app/src/main/java/dev/keypilot/remapper/freedom/ui/EssentialFreedomStudioScreen.kt:864:private fun resolveSystemHudAccent(context: Context, fallback: Int): Int {
+app/src/main/java/dev/keypilot/remapper/freedom/ui/StudioLocalization.kt:21:        "Главная" to "Home", "Действия" to "Actions", "Макросы" to "Macros", "Профили" to "Profiles", "HUD" to "HUD",
+app/src/main/java/dev/keypilot/remapper/freedom/ui/StudioLocalization.kt:24:        "Макрос создан" to "Macro created", "Профиль создан" to "Profile created", "Резервная копия создана" to "Backup exported",
+app/src/main/java/dev/keypilot/remapper/freedom/ui/StudioLocalization.kt:37:        "Создай макрос, затем добавляй действия на вкладке «Действия»." to "Create a macro, then add steps from the Actions tab.",
+app/src/main/java/dev/keypilot/remapper/freedom/ui/StudioLocalization.kt:38:        "шагов" to "steps", "РЕДАКТИРОВАНИЕ" to "EDIT MACRO", "Название макроса" to "Macro name",
+app/src/main/java/dev/keypilot/remapper/freedom/ui/StudioLocalization.kt:58:        "Подпись действия" to "Action label", "Прозрачность" to "Opacity", "Пружина" to "Spring",
+app/src/main/java/dev/keypilot/remapper/freedom/ui/StudioLocalization.kt:60:        "Системный цвет акцента" to "System accent color", "Размер значка действия" to "Action icon size",
+app/src/main/java/dev/keypilot/remapper/freedom/ui/StudioLocalization.kt:70:        "Фонарик" to "Flashlight", "Громкость" to "Volume", "Медиа" to "Media", "Домой" to "Home", "Wi-Fi" to "Wi-Fi", "Bluetooth" to "Bluetooth", "Камера" to "Camera", "Приложение" to "App", "Макрос" to "Macro", "Громкость +" to "Volume up", "Громкость −" to "Volume down",
+app/src/main/java/dev/keypilot/remapper/freedom/ui/StudioLocalization.kt:107:        "Удалить профиль" to "Delete profile", "Действие добавлено в макрос" to "Action added to macro",
+app/src/main/java/dev/keypilot/remapper/freedom/ui/StudioLocalization.kt:113:        "Макрос включён" to "Macro enabled", "Остановить при ошибке" to "Stop on error",
+app/src/main/java/dev/keypilot/remapper/freedom/ui/FreedomHudPreview.kt:26:import dev.keypilot.remapper.freedom.core.HudSettings
+app/src/main/java/dev/keypilot/remapper/freedom/ui/FreedomHudPreview.kt:27:import dev.keypilot.remapper.freedom.core.HudTheme
+app/src/main/java/dev/keypilot/remapper/freedom/ui/FreedomHudPreview.kt:32:fun FreedomHudPreview(
+app/src/main/java/dev/keypilot/remapper/freedom/ui/FreedomHudPreview.kt:33:    theme: HudTheme,
+app/src/main/java/dev/keypilot/remapper/freedom/ui/FreedomHudPreview.kt:34:    settings: HudSettings,
+app/src/main/java/dev/keypilot/remapper/freedom/ui/FreedomHudPreview.kt:37:    showActionIcon: Boolean = true,
+app/src/main/java/dev/keypilot/remapper/freedom/ui/FreedomHudPreview.kt:46:        settings.showActionLabel && showActionIcon -> max(34, (scale * 28f).toInt())
+app/src/main/java/dev/keypilot/remapper/freedom/ui/FreedomHudPreview.kt:47:        settings.showActionLabel -> 28
+app/src/main/java/dev/keypilot/remapper/freedom/ui/FreedomHudPreview.kt:48:        showActionIcon -> max(8, (scale * 20f).toInt())
+app/src/main/java/dev/keypilot/remapper/freedom/ui/FreedomHudPreview.kt:97:            val cx = if (settings.showActionLabel && showActionIcon) left + 20.dp.toPx() else left + indicatorWidth / 2f
+app/src/main/java/dev/keypilot/remapper/freedom/ui/FreedomHudPreview.kt:104:            if (showActionIcon && glyphStyle == "material") {
+app/src/main/java/dev/keypilot/remapper/freedom/ui/FreedomHudPreview.kt:111:            if (showActionIcon) when (actionId.lowercase()) {
+app/src/main/java/dev/keypilot/remapper/freedom/ui/FreedomHudPreview.kt:130:            if (settings.particleTrail && showActionIcon) for (col in 0..3) {
+app/src/main/java/dev/keypilot/remapper/freedom/ui/FreedomHudPreview.kt:135:        if (settings.showActionLabel) Text(
+app/src/main/java/dev/keypilot/remapper/freedom/ui/FreedomHudPreview.kt:141:            modifier = Modifier.align(Alignment.CenterStart).padding(start = (settings.edgeOffsetDp + if (showActionIcon) 43 else 10).dp),
+app/src/main/java/dev/keypilot/remapper/freedom/ui/FreedomHudPreview.kt:147:fun FreedomActionGlyphMark(modifier: Modifier = Modifier) {
+app/src/main/java/dev/keypilot/remapper/freedom/core/ProfileResolver.kt:3:object ProfileResolver {
+app/src/main/java/dev/keypilot/remapper/freedom/core/ProfileResolver.kt:5:    fun resolve(profiles: List<ProfileDefinition>, device: DeviceSnapshot): ProfileDefinition? =
+app/src/main/java/dev/keypilot/remapper/freedom/core/ProfileResolver.kt:8:            .sortedWith(compareByDescending<IndexedValue<ProfileDefinition>> { it.value.priority }.thenBy { it.index })
+app/src/main/java/dev/keypilot/remapper/freedom/core/ProfileResolver.kt:11:    fun matches(rule: ProfileRule, device: DeviceSnapshot): Boolean {
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:3:enum class ActionCategory { SYSTEM, MEDIA, DEVICE, APPS, ACCESSIBILITY }
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:5:data class ActionDefinition(
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:9:    val category: ActionCategory,
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:15:object ActionCatalog {
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:16:    val all: List<ActionDefinition> = listOf(
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:17:        ActionDefinition("global_back", "Назад", "Системное действие «Назад»", ActionCategory.ACCESSIBILITY, "Служба специальных возможностей"),
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:18:        ActionDefinition("global_home", "Домой", "Перейти на главный экран", ActionCategory.ACCESSIBILITY, "Служба специальных возможностей"),
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:19:        ActionDefinition("global_recents", "Недавние приложения", "Открыть список последних приложений", ActionCategory.ACCESSIBILITY, "Служба специальных возможностей"),
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:20:        ActionDefinition("notifications", "Шторка уведомлений", "Развернуть панель уведомлений", ActionCategory.ACCESSIBILITY, "Служба специальных возможностей"),
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:21:        ActionDefinition("quick_settings", "Быстрые настройки", "Развернуть быстрые настройки", ActionCategory.ACCESSIBILITY, "Служба специальных возможностей"),
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:22:        ActionDefinition("lock_screen", "Заблокировать экран", "Заблокировать устройство", ActionCategory.ACCESSIBILITY, "Служба специальных возможностей"),
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:23:        ActionDefinition("take_screenshot", "Снимок экрана", "Сделать системный скриншот", ActionCategory.ACCESSIBILITY, "Android 9+ и служба специальных возможностей"),
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:24:        ActionDefinition("torch_toggle", "Фонарик", "Включить или выключить вспышку камеры", ActionCategory.DEVICE, "Доступ к камере"),
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:25:        ActionDefinition("volume_up", "Громкость +", "Увеличить громкость мультимедиа", ActionCategory.MEDIA),
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:26:        ActionDefinition("volume_down", "Громкость −", "Уменьшить громкость мультимедиа", ActionCategory.MEDIA),
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:27:        ActionDefinition("media_play_pause", "Воспроизведение / пауза", "Отправить системную медиакоманду", ActionCategory.MEDIA),
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:28:        ActionDefinition("media_next", "Следующий трек", "Переключить медиатрек", ActionCategory.MEDIA),
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:29:        ActionDefinition("media_previous", "Предыдущий трек", "Переключить медиатрек назад", ActionCategory.MEDIA),
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:30:        ActionDefinition("launch_app", "Открыть приложение", "Запустить приложение по имени пакета", ActionCategory.APPS, argumentHint = "packageName, например com.spotify.music"),
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:31:        ActionDefinition("open_camera", "Открыть камеру", "Запустить приложение камеры", ActionCategory.APPS),
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:32:        ActionDefinition("open_settings", "Настройки Android", "Открыть системные настройки", ActionCategory.SYSTEM),
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:33:        ActionDefinition("open_wifi_panel", "Панель Wi-Fi", "Открыть системную панель подключения", ActionCategory.SYSTEM, "Android 10+"),
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:34:        ActionDefinition("open_bluetooth_panel", "Настройки Bluetooth", "Открыть системные настройки Bluetooth", ActionCategory.SYSTEM),
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:35:        ActionDefinition("voice_assistant", "Голосовой помощник", "Вызвать системный голосовой интерфейс", ActionCategory.SYSTEM),
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:36:        ActionDefinition("vibrate", "Виброотклик", "Короткая тактильная отдача", ActionCategory.DEVICE, "Разрешение VIBRATE"),
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:37:        ActionDefinition("open_url", "Открыть ссылку", "Открыть HTTPS или HTTP ссылку", ActionCategory.APPS, argumentHint = "url, например https://example.com"),
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:38:        ActionDefinition("power_dialog", "Меню питания", "Открыть системное меню питания", ActionCategory.ACCESSIBILITY, "Служба специальных возможностей"),
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:39:        ActionDefinition("split_screen", "Разделить экран", "Включить режим разделённого экрана", ActionCategory.ACCESSIBILITY, "Если действие поддерживается оболочкой"),
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:40:        ActionDefinition("accessibility_button", "Кнопка специальных возможностей", "Вызвать системную кнопку специальных возможностей", ActionCategory.ACCESSIBILITY),
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:41:        ActionDefinition("volume_mute", "Выключить звук", "Отключить громкость мультимедиа", ActionCategory.MEDIA),
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:42:        ActionDefinition("volume_unmute", "Включить звук", "Вернуть громкость мультимедиа", ActionCategory.MEDIA),
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:43:        ActionDefinition("media_stop", "Остановить медиа", "Отправить системную команду Stop", ActionCategory.MEDIA),
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:44:        ActionDefinition("open_dialer", "Телефон", "Открыть номеронабиратель без автоматического вызова", ActionCategory.APPS),
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:45:        ActionDefinition("open_sms", "Сообщения", "Открыть создание SMS", ActionCategory.APPS, argumentHint = "phoneNumber, необязательно"),
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:46:        ActionDefinition("open_browser", "Браузер", "Открыть приложение браузера по умолчанию", ActionCategory.APPS),
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:47:        ActionDefinition("open_calendar", "Календарь", "Открыть приложение календаря", ActionCategory.APPS),
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:48:        ActionDefinition("open_contacts", "Контакты", "Открыть список контактов", ActionCategory.APPS),
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:49:        ActionDefinition("open_maps", "Карты", "Открыть карты около текущего местоположения", ActionCategory.APPS),
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:50:        ActionDefinition("open_alarms", "Будильники", "Открыть системные будильники", ActionCategory.APPS),
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:51:        ActionDefinition("open_notification_settings", "Настройки уведомлений", "Открыть настройки уведомлений приложения", ActionCategory.SYSTEM),
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:52:        ActionDefinition("open_display_settings", "Настройки экрана", "Открыть настройки дисплея", ActionCategory.SYSTEM),
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:53:        ActionDefinition("open_battery_settings", "Экономия батареи", "Открыть настройки энергосбережения", ActionCategory.SYSTEM),
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:56:    private val byId = all.associateBy(ActionDefinition::id)
+app/src/main/java/dev/keypilot/remapper/freedom/core/ActionCatalog.kt:57:    fun find(id: String): ActionDefinition? = byId[id]
+app/src/main/java/dev/keypilot/remapper/freedom/core/FreedomModels.kt:7:data class ActionSpec(
+app/src/main/java/dev/keypilot/remapper/freedom/core/FreedomModels.kt:13:sealed interface MacroStep {
+app/src/main/java/dev/keypilot/remapper/freedom/core/FreedomModels.kt:14:    data class Action(val spec: ActionSpec) : MacroStep
+app/src/main/java/dev/keypilot/remapper/freedom/core/FreedomModels.kt:15:    data class Delay(val millis: Long) : MacroStep
+app/src/main/java/dev/keypilot/remapper/freedom/core/FreedomModels.kt:18:data class MacroDefinition(
+app/src/main/java/dev/keypilot/remapper/freedom/core/FreedomModels.kt:21:    val steps: List<MacroStep>,
+app/src/main/java/dev/keypilot/remapper/freedom/core/FreedomModels.kt:26:data class ProfileRule(
+app/src/main/java/dev/keypilot/remapper/freedom/core/FreedomModels.kt:40:data class ProfileDefinition(
+app/src/main/java/dev/keypilot/remapper/freedom/core/FreedomModels.kt:43:    val rule: ProfileRule,
+app/src/main/java/dev/keypilot/remapper/freedom/core/FreedomModels.kt:59:data class HudTheme(
+app/src/main/java/dev/keypilot/remapper/freedom/core/FreedomModels.kt:69:data class HudSettings(
+app/src/main/java/dev/keypilot/remapper/freedom/core/FreedomModels.kt:83:    val showActionLabel: Boolean = false,
+app/src/main/java/dev/keypilot/remapper/freedom/core/FreedomModels.kt:95:    val macros: List<MacroDefinition> = emptyList(),
+app/src/main/java/dev/keypilot/remapper/freedom/core/FreedomModels.kt:96:    val profiles: List<ProfileDefinition> = emptyList(),
+app/src/main/java/dev/keypilot/remapper/freedom/core/FreedomModels.kt:97:    val themes: List<HudTheme> = FreedomThemePresets.all,
+app/src/main/java/dev/keypilot/remapper/freedom/core/FreedomModels.kt:99:    val hud: HudSettings = HudSettings(),
+app/src/main/java/dev/keypilot/remapper/freedom/core/FreedomModels.kt:102:    fun selectedTheme(): HudTheme = themes.firstOrNull { it.id == selectedThemeId }
+app/src/main/java/dev/keypilot/remapper/freedom/core/FreedomModels.kt:107:object HudPalette {
+app/src/main/java/dev/keypilot/remapper/freedom/core/FreedomModels.kt:108:    fun adapt(theme: HudTheme, accent: Int): HudTheme {
+app/src/main/java/dev/keypilot/remapper/freedom/core/FreedomModels.kt:134:    val default = HudTheme(
+app/src/main/java/dev/keypilot/remapper/freedom/core/FreedomModels.kt:144:        HudTheme("nothing-white", "Nothing White", 0xD9E8E8E8L, 0xFFFFFFFFL, 0xFFFFFFFFL, 0xFF111111L),
+app/src/main/java/dev/keypilot/remapper/freedom/core/FreedomModels.kt:145:        HudTheme("ice-blue", "Ice Blue", 0xD9162635L, 0xFF44C8FFFFL, 0xFF8BE2FFFFL),
+app/src/main/java/dev/keypilot/remapper/freedom/core/FreedomModels.kt:146:        HudTheme("matrix", "Matrix", 0xD90B2317L, 0xFF38FF87L, 0xFF74FFAAL),
+app/src/main/java/dev/keypilot/remapper/freedom/core/FreedomModels.kt:147:        HudTheme("violet", "Violet Pulse", 0xD91B1530L, 0xFFB78CFFFFL, 0xFFD6B9FFFFL),
+app/src/main/java/dev/keypilot/remapper/freedom/core/FreedomModels.kt:148:        HudTheme("amber", "Amber", 0xD92B1D0DL, 0xFFFFB547L, 0xFFFFD08AL),
+app/src/main/java/dev/keypilot/remapper/freedom/core/FreedomModels.kt:152:object MacroValidator {
+app/src/main/java/dev/keypilot/remapper/freedom/core/FreedomModels.kt:157:    fun validate(macro: MacroDefinition): List<String> = buildList {
+app/src/main/java/dev/keypilot/remapper/freedom/core/FreedomModels.kt:164:                is MacroStep.Action -> if (step.spec.id.isBlank()) add("Шаг ${index + 1}: неизвестное действие")
+app/src/main/java/dev/keypilot/remapper/freedom/core/FreedomModels.kt:165:                is MacroStep.Delay -> {
+
+
+========================================
+BUILD SCRIPT
+========================================
+#!/data/data/com.termux/files/usr/bin/bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+cd "$ROOT"
+
+if [ -n "${PREFIX:-}" ]; then
+  if [ -x "$PREFIX/lib/jvm/java-17-openjdk/bin/java" ]; then
+    export JAVA_HOME="$PREFIX/lib/jvm/java-17-openjdk"
+  else
+    export JAVA_HOME="${JAVA_HOME:-$PREFIX/lib/jvm/java-17-openjdk}"
+  fi
+  export ANDROID_HOME="${ANDROID_HOME:-$HOME/android-sdk}"
+  export ANDROID_SDK_ROOT="$ANDROID_HOME"
+  export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/cmdline-tools/bin:$PATH"
+fi
+
+GRADLE_BIN="${GRADLE_BIN:-$HOME/gradle/gradle-8.9/bin/gradle}"
+if [ ! -x "$GRADLE_BIN" ]; then
+  if command -v gradle >/dev/null 2>&1; then
+    GRADLE_BIN="$(command -v gradle)"
+  else
+    echo "Не найден Gradle 8.9: $GRADLE_BIN" >&2
+    exit 1
+  fi
+fi
+
+if [ -z "${JAVA_HOME:-}" ] || [ ! -x "$JAVA_HOME/bin/java" ]; then
+  echo "Не найден JDK. Нужна Java 17: ${PREFIX:-Termux}/lib/jvm/java-17-openjdk" >&2
+  exit 1
+fi
+
+if [ -z "${ANDROID_HOME:-}" ] || [ ! -d "$ANDROID_HOME/platforms/android-35" ]; then
+  echo "Не найден Android SDK Platform 35: ${ANDROID_HOME:-ANDROID_HOME не задан}" >&2
+  exit 1
+fi
+
+AAPT2_ARGS=()
+if [ -n "${PREFIX:-}" ] && [ -x "$PREFIX/bin/aapt2" ]; then
+  AAPT2_ARGS+=("-Pandroid.aapt2FromMavenOverride=$PREFIX/bin/aapt2")
+fi
+
+printf '\n== Essential Freedom 1.0.0: сборка debug APK ==\n'
+printf 'Java: %s\nSDK:  %s\nGradle: %s\n' "${JAVA_HOME:-system}" "$ANDROID_HOME" "$GRADLE_BIN"
+"$GRADLE_BIN" --no-daemon --stacktrace assembleDebug "${AAPT2_ARGS[@]}"
+
+APK="$ROOT/app/build/outputs/apk/debug/app-debug.apk"
+if [ ! -s "$APK" ]; then
+  echo "Сборка завершилась без ожидаемого APK: $APK" >&2
+  exit 1
+fi
+
+OUT="$HOME/storage/downloads/Essential-Freedom-v1.0.0-debug.apk"
+mkdir -p "$(dirname "$OUT")"
+cp "$APK" "$OUT"
+echo
+printf 'ГОТОВО: %s\n' "$OUT"
+echo "Открой APK из папки Downloads и установи Essential Freedom."
+
+
+========================================
+TESTS
+========================================
+app/src/test/java/dev/keypilot/remapper/GestureClassifierTest.kt
+package dev.keypilot.remapper
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class GestureClassifierTest {
+    private class FakeScheduler : GestureScheduler {
+        private data class Item(val due: Long, val action: () -> Unit, var cancelled: Boolean = false)
+        private val items = mutableListOf<Item>()
+        var now = 0L
+            private set
+
+        override fun schedule(delayMs: Long, action: () -> Unit): GestureTask {
+            val item = Item(now + delayMs, action)
+            items += item
+            return GestureTask { item.cancelled = true }
+        }
+
+        fun advanceBy(ms: Long) {
+            val target = now + ms
+            while (true) {
+                val next = items.filter { !it.cancelled && it.due <= target }.minByOrNull { it.due } ?: break
+                items.remove(next)
+                now = next.due
+                if (!next.cancelled) next.action()
+            }
+            now = target
+            items.removeAll { it.cancelled }
+        }
+    }
+
+    private fun tap(classifier: GestureClassifier, at: Long) {
+        classifier.process(android.view.KeyEvent.ACTION_DOWN, 0, at, at)
+        classifier.process(android.view.KeyEvent.ACTION_UP, 0, at, at + 40)
+    }
+
+    @Test fun singleWaitsForMultiTapWindow() {
+        val scheduler = FakeScheduler()
+        val results = mutableListOf<GestureClassifier.Gesture>()
+        val classifier = GestureClassifier(scheduler, 300, 500, results::add)
+        tap(classifier, 1000)
+        assertTrue(results.isEmpty())
+        scheduler.advanceBy(299)
+        assertTrue(results.isEmpty())
+        scheduler.advanceBy(1)
+        assertEquals(listOf(GestureClassifier.Gesture.SINGLE), results)
+    }
+
+    @Test fun doublePressIsOneGesture() {
+        val scheduler = FakeScheduler()
+        val results = mutableListOf<GestureClassifier.Gesture>()
+        val classifier = GestureClassifier(scheduler, 300, 500, results::add)
+        tap(classifier, 1000)
+        tap(classifier, 1200)
+        scheduler.advanceBy(300)
+        assertEquals(listOf(GestureClassifier.Gesture.DOUBLE), results)
+    }
+
+    @Test fun thirdTapResolvesAsTriple() {
+        val scheduler = FakeScheduler()
+        val results = mutableListOf<GestureClassifier.Gesture>()
+        val classifier = GestureClassifier(scheduler, 300, 500, results::add)
+        tap(classifier, 1000)
+        tap(classifier, 1200)
+        tap(classifier, 1400)
+        assertEquals(listOf(GestureClassifier.Gesture.TRIPLE), results)
+    }
+
+    @Test fun longPressDoesNotBecomeTapOnRelease() {
+        val scheduler = FakeScheduler()
+        val results = mutableListOf<GestureClassifier.Gesture>()
+        val classifier = GestureClassifier(scheduler, 300, 500, results::add)
+        classifier.process(android.view.KeyEvent.ACTION_DOWN, 0, 1000, 1000)
+        scheduler.advanceBy(500)
+        classifier.process(android.view.KeyEvent.ACTION_UP, 0, 1000, 1700)
+        scheduler.advanceBy(300)
+        assertEquals(listOf(GestureClassifier.Gesture.LONG), results)
+    }
+
+    @Test fun releaseOnlyLongPressIsRecognized() {
+        val scheduler = FakeScheduler()
+        val results = mutableListOf<GestureClassifier.Gesture>()
+        val classifier = GestureClassifier(scheduler, 300, 500, results::add)
+        classifier.process(android.view.KeyEvent.ACTION_UP, 0, 1000, 1700)
+        assertEquals(listOf(GestureClassifier.Gesture.LONG), results)
+    }
+
+    @Test fun resetCancelsPendingSingle() {
+        val scheduler = FakeScheduler()
+        val results = mutableListOf<GestureClassifier.Gesture>()
+        val classifier = GestureClassifier(scheduler, 300, 500, results::add)
+        tap(classifier, 1000)
+        classifier.reset()
+        scheduler.advanceBy(300)
+        assertTrue(results.isEmpty())
+    }
+}

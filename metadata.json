@@ -1,0 +1,6 @@
+{
+  "name": "Essential Freedom",
+  "description": "Industrial minimalist key-remapper studio with live Edge HUD designer, 37-action catalog, macro builder, and contextual profiles.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
