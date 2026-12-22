@@ -261,10 +261,18 @@ object FreedomThemePresets {
     val all: List<HudTheme> = listOf(
         default,
         HudTheme("nothing-white", "Nothing White", 0xECECECEEL, 0xFFFFFFFFL, 0xFF141416L, 0xFF111113L),
+        HudTheme("frost-glass", "Frost Glass", 0xD8F1F5F9L, 0xFFBAE6FDL, 0xFF38BDF8L, 0xFF0F172AL),
+        HudTheme("matcha-mist", "Matcha Mist", 0xDCEAF4ECL, 0xFF86EFACL, 0xFF22C55EL, 0xFF14532DL),
+        HudTheme("sakura-silk", "Sakura Silk", 0xDCFCECF2L, 0xFFF9A8D4L, 0xFFEC4899L, 0xFF500724L),
+        HudTheme("lavender-air", "Lavender Air", 0xDCF1ECFFL, 0xFFC4B5FDL, 0xFF8B5CF6L, 0xFF2E1065L),
+        HudTheme("peach-cloud", "Peach Cloud", 0xDCFFF0E6L, 0xFFFDBA74L, 0xFFF97316L, 0xFF431407L),
         HudTheme("ice-blue", "Ice Blue", 0xEB101D29L, 0xFF38BDF8L, 0xFF7DD3FCL, 0xFFF0F9FFL),
+        HudTheme("mint-aurora", "Mint Aurora", 0xEB081F20L, 0xFF2DD4BFL, 0xFF5EEAD4L, 0xFFF0FDFAL),
+        HudTheme("sunset-coral", "Sunset Coral", 0xEB221118L, 0xFFFB7185L, 0xFFFDA4AFL, 0xFFFFF1F2L),
+        HudTheme("cyber-orchid", "Cyber Orchid", 0xEB1B1026L, 0xFFE879F9L, 0xFFF0ABFCL, 0xFFFDF4FFL),
         HudTheme("matrix", "Matrix", 0xEB0A1F14L, 0xFF22C55EL, 0xFF4ADE80L, 0xFFECFDF5L),
-        HudTheme("violet", "Violet Pulse", 0xEB181129L, 0xFFA855F7L, 0xFFC084FCL, 0xFFFAF5FFL),
-        HudTheme("amber", "Amber Signal", 0xEB221709L, 0xFFF59E0BL, 0xFFFBBF24L, 0xFFFFFBEBL)
+        HudTheme("champagne", "Champagne", 0xEB1D1A15L, 0xFFD6B98CL, 0xFFE7D3B0L, 0xFFFFFBF2L),
+        HudTheme("slate-mono", "Slate Mono", 0xE618181BL, 0xFFA1A1AAL, 0xFFE4E4E7L, 0xFFFAFAFAL)
     )
 }
 

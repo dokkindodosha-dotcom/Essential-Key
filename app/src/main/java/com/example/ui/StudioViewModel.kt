@@ -69,6 +69,7 @@ data class StudioUiState(
     val lastSystemAccentArgb: Int? = null,
     val serviceConnected: Boolean = false,
     val learningMode: Boolean = false,
+    val dndAccessGranted: Boolean = false,
     val freezerEnv: FreezerEnvironment = FreezerEnvironment()
 )
 
@@ -107,7 +108,8 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
                 selectedMacroId = loaded.macros.firstOrNull()?.id.orEmpty(),
                 lastSystemAccentArgb = accent,
                 serviceConnected = KeyServiceBridge.serviceConnected.value,
-                learningMode = KeyServiceBridge.learningMode.value
+                learningMode = KeyServiceBridge.learningMode.value,
+                dndAccessGranted = executor.hasDndAccess()
             )
             refreshFreezer()
         }
@@ -139,9 +141,11 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
 
     fun refreshSnapshot() {
         val snapshot = snapshotCollector.capture(executor.isTorchOn())
+        val dnd = executor.hasDndAccess()
         _uiState.update { state ->
             state.copy(
                 snapshot = snapshot,
+                dndAccessGranted = dnd,
                 resolvedProfile = ProfileResolver.resolve(state.config.profiles, snapshot)
             )
         }
@@ -430,7 +434,7 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         val currentLang = lang()
         val result = executor.execute(spec, currentLang, _uiState.value.config.timing.vibrationStrengthPct)
         triggerOverlay(spec.id, result.message, isError = !result.success)
-        if (result.torchState != null || spec.id.startsWith("volume_")) {
+        if (result.torchState != null || spec.id.startsWith("volume_") || spec.id.startsWith("sound_")) {
             refreshSnapshot()
         }
         postBanner(result.message)

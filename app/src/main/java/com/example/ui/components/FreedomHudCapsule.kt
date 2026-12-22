@@ -93,7 +93,10 @@ fun FreedomHudCapsuleCanvas(
     val capsuleHeight = settings.heightDp
     val cornerRadius = HudPalette.effectiveRadius(settings).dp
     val glowDp = HudPalette.effectiveGlowRadius(settings).dp
-    val iconSize = HudPalette.effectiveIconSize(settings).coerceIn(12, capsuleHeight - 10).dp
+    val minSide = minOf(capsuleWidth, capsuleHeight)
+    val isVerticalOval = !settings.showActionLabel && capsuleHeight > capsuleWidth * 1.35f
+    val showHorizontalTrail = settings.particleTrail && settings.showActionIcon && !settings.showActionLabel && capsuleWidth >= 46 && !isVerticalOval
+    val iconSize = HudPalette.effectiveIconSize(settings).coerceIn(8, (minSide - 8).coerceAtLeast(8)).dp
     val isLeft = settings.placement == HudPlacement.LEFT
 
     val translateFactor = when (settings.animationStyle) {
@@ -180,7 +183,7 @@ fun FreedomHudCapsuleCanvas(
                     ),
                     shape = RoundedCornerShape(cornerRadius)
                 )
-                .padding(horizontal = if (settings.showActionLabel) 10.dp else 6.dp),
+                .padding(horizontal = if (settings.showActionLabel) 10.dp else if (capsuleWidth <= 28) 2.dp else 5.dp),
             contentAlignment = Alignment.Center
         ) {
             Row(
@@ -209,7 +212,7 @@ fun FreedomHudCapsuleCanvas(
                     }
                 }
 
-                if (settings.particleTrail && settings.showActionIcon && !settings.showActionLabel) {
+                if (showHorizontalTrail) {
                     Spacer(Modifier.width(4.dp))
                     Canvas(modifier = Modifier.width(10.dp).height(14.dp)) {
                         val alphas = floatArrayOf(0.85f, 0.52f, 0.28f)

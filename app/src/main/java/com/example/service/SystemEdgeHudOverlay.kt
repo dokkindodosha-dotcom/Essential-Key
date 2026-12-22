@@ -252,24 +252,27 @@ internal class SystemEdgeHudOverlay(private val service: AccessibilityService) {
             canvas.drawRoundRect(capsuleRect, corner, corner, borderPaint)
 
             // Dotted E / minimal dot icon
-            val iconSize = HudPalette.effectiveIconSize(settings).coerceIn(12, settings.heightDp - 10) * density
+            val minSideDp = minOf(settings.widthDp, settings.heightDp)
+            val isVerticalOval = !settings.showActionLabel && settings.heightDp > settings.widthDp * 1.35f
+            val showTrail = settings.particleTrail && settings.showActionIcon && !settings.showActionLabel && settings.widthDp >= 46 && !isVerticalOval
+            val iconSize = HudPalette.effectiveIconSize(settings).coerceIn(8, (minSideDp - 8).coerceAtLeast(8)) * density
             val glyphCx = if (settings.showActionLabel && settings.showActionIcon) {
                 capsuleRect.left + 20f * density
             } else {
-                capsuleRect.centerX() - if (settings.particleTrail && !settings.showActionLabel) 5f * density else 0f
+                capsuleRect.centerX() - if (showTrail) 5f * density else 0f
             }
 
             if (settings.showActionIcon) {
                 if (settings.glyphStyle == HudGlyphStyle.MINIMAL_DOT) {
                     dotPaint.color = accentColor
                     dotPaint.alpha = (255 * alphaFactor).roundToInt()
-                    canvas.drawCircle(glyphCx, capsuleRect.centerY(), iconSize * 0.28f, dotPaint)
+                    canvas.drawCircle(glyphCx, capsuleRect.centerY(), (iconSize * 0.28f).coerceAtLeast(3f * density), dotPaint)
                 } else {
                     drawDottedE(canvas, glyphCx, capsuleRect.centerY(), iconSize * 0.8f, textColor, accentColor, alphaFactor)
                 }
             }
 
-            if (settings.particleTrail && settings.showActionIcon && !settings.showActionLabel) {
+            if (showTrail) {
                 val baseX = glyphCx + iconSize * 0.52f
                 val alphas = floatArrayOf(0.85f, 0.5f, 0.25f)
                 val offsets = floatArrayOf(-3.5f, 0f, 3.5f)

@@ -33,6 +33,9 @@ import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.FlashlightOn
 import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.NotificationsOff
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.filled.Vibration
@@ -100,6 +103,7 @@ fun HomeScreen(
     resolvedProfile: ProfileDefinition?,
     serviceConnected: Boolean,
     learningMode: Boolean,
+    dndAccessGranted: Boolean,
     freezerEnv: FreezerEnvironment,
     onOpenAccessibilitySettings: () -> Unit,
     onToggleLearnKey: () -> Unit,
@@ -299,6 +303,100 @@ fun HomeScreen(
                             }
                         }
                         if (rowIdx == 0) Spacer(Modifier.height(10.dp))
+                    }
+                }
+            }
+
+            // Sound Profile / Alert Slider Control Card
+            item(key = "sound_profile_card") {
+                val ringer = snapshot.ringerModeLabel
+                val singleIsCycle = config.bindings[GestureType.SINGLE] == "sound_cycle_3"
+                NothingCard {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        SectionHeader(
+                            title = if (isRu) "Звуковые профили" else "Sound Profiles",
+                            modifier = Modifier.weight(1f)
+                        )
+                        StatusPill(
+                            label = when (ringer) {
+                                "VIBRATE" -> if (isRu) "ВИБРО" else "VIBRATE"
+                                "SILENT" -> if (isRu) "ТИШИНА" else "SILENT"
+                                else -> if (isRu) "ЗВУК" else "RING"
+                            },
+                            active = ringer != "RING",
+                            activeColor = if (ringer == "SILENT") cs.primary else SignalAmber,
+                            activeBg = if (ringer == "SILENT") cs.primary.copy(alpha = 0.16f) else SignalAmber.copy(alpha = 0.16f)
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        UtilityTile(
+                            icon = Icons.Filled.NotificationsActive,
+                            label = if (isRu) "Звук" else "Ring",
+                            highlighted = ringer == "RING",
+                            onClick = { onTestAction(ActionSpec("sound_mode_normal")) },
+                            tag = "sound_mode_ring_button",
+                            modifier = Modifier.weight(1f)
+                        )
+                        UtilityTile(
+                            icon = Icons.Filled.Vibration,
+                            label = if (isRu) "Вибро" else "Vibrate",
+                            highlighted = ringer == "VIBRATE",
+                            onClick = { onTestAction(ActionSpec("sound_mode_vibrate")) },
+                            tag = "sound_mode_vibrate_button",
+                            modifier = Modifier.weight(1f)
+                        )
+                        UtilityTile(
+                            icon = Icons.Filled.NotificationsOff,
+                            label = if (isRu) "Тишина" else "Silent",
+                            highlighted = ringer == "SILENT",
+                            onClick = { onTestAction(ActionSpec("sound_mode_silent_keep_media")) },
+                            tag = "sound_mode_silent_button",
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = { onTestAction(ActionSpec("sound_cycle_3")) },
+                            colors = ButtonDefaults.buttonColors(containerColor = cs.primary),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f).testTag("sound_cycle_test_button")
+                        ) {
+                            Icon(Icons.Filled.Sync, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(if (isRu) "Цикл 3 режима" else "Cycle 3 Modes", maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                if (!dndAccessGranted) {
+                                    onTestAction(ActionSpec("open_dnd_settings"))
+                                } else {
+                                    onSetBinding(GestureType.SINGLE, "sound_cycle_3")
+                                }
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f).testTag("sound_bind_or_dnd_button")
+                        ) {
+                            Text(
+                                text = when {
+                                    !dndAccessGranted -> if (isRu) "Доступ DND" else "Grant DND"
+                                    singleIsCycle -> if (isRu) "На 1× ✓" else "On 1× ✓"
+                                    else -> if (isRu) "На 1× нажатие" else "Set to 1×"
+                                },
+                                maxLines = 1
+                            )
+                        }
                     }
                 }
             }

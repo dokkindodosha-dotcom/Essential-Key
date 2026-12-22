@@ -146,10 +146,10 @@ object FreedomJsonCodec {
 
     private fun hudFromJson(json: JSONObject): HudSettings = HudSettings(
         placement = HudPlacement.entries.firstOrNull { it.id == json.optString("placement") } ?: HudPlacement.LEFT,
-        widthDp = json.optInt("widthDp", 54).coerceIn(32, 220),
-        heightDp = json.optInt("heightDp", 48).coerceIn(28, 120),
+        widthDp = json.optInt("widthDp", 54).coerceIn(14, 220),
+        heightDp = json.optInt("heightDp", 48).coerceIn(24, 140),
         edgeOffsetDp = json.optInt("edgeOffsetDp", 14).coerceIn(0, 64),
-        cornerRadiusDp = json.optInt("cornerRadiusDp", 15).coerceIn(4, 60),
+        cornerRadiusDp = json.optInt("cornerRadiusDp", 15).coerceIn(4, 70),
         verticalPositionPct = json.optInt("verticalPositionPct", 48).coerceIn(10, 90),
         glowRadiusDp = json.optInt("glowRadiusDp", 55).coerceIn(0, 120),
         glowIntensityPct = json.optInt("glowIntensityPct", 72).coerceIn(0, 100),

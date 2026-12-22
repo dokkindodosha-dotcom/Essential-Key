@@ -71,21 +71,43 @@ private data class HudQuickLayout(
     val id: String,
     val labelRu: String,
     val labelEn: String,
+    val previewW: Int,
+    val previewH: Int,
+    val previewR: Int,
+    val edgeHug: Boolean = false,
     val apply: (HudSettings) -> HudSettings
 )
 
 private val QuickLayouts = listOf(
-    HudQuickLayout("essential", "Эталон 54×48", "Default 54×48") {
-        it.copy(widthDp = 54, heightDp = 48, edgeOffsetDp = 14, cornerRadiusDp = 15, glowRadiusDp = 55, opacityPct = 92, durationMs = 1150, showActionLabel = false, showActionIcon = true, particleTrail = true)
+    HudQuickLayout("edge_oval", "Овал у грани", "Edge Oval", 11, 24, 6, edgeHug = true) {
+        it.copy(widthDp = 32, heightDp = 96, edgeOffsetDp = 2, cornerRadiusDp = 48, glowRadiusDp = 64, glowIntensityPct = 82, gooeySoftness = 0.55f, opacityPct = 90, showActionLabel = false, showActionIcon = true, glyphStyle = HudGlyphStyle.DOTTED_E, iconScale = 0.9f, particleTrail = false)
     },
-    HudQuickLayout("micro", "Микро-точка", "Micro Dot") {
-        it.copy(widthDp = 38, heightDp = 38, edgeOffsetDp = 10, cornerRadiusDp = 19, glowRadiusDp = 42, showActionLabel = false, showActionIcon = true, glyphStyle = HudGlyphStyle.MINIMAL_DOT, particleTrail = false)
+    HudQuickLayout("edge_blade", "Световая грань", "Light Blade", 6, 26, 3, edgeHug = true) {
+        it.copy(widthDp = 18, heightDp = 112, edgeOffsetDp = 0, cornerRadiusDp = 9, glowRadiusDp = 76, glowIntensityPct = 92, gooeySoftness = 0.72f, opacityPct = 94, showActionLabel = false, showActionIcon = true, glyphStyle = HudGlyphStyle.MINIMAL_DOT, iconScale = 0.85f, particleTrail = false)
     },
-    HudQuickLayout("pill", "Капсула с текстом", "Labeled Pill") {
-        it.copy(widthDp = 156, heightDp = 44, edgeOffsetDp = 12, cornerRadiusDp = 22, glowRadiusDp = 38, showActionLabel = true, showActionIcon = true, particleTrail = false)
+    HudQuickLayout("drop", "Капля-овал", "Drop Oval", 13, 22, 7, edgeHug = true) {
+        it.copy(widthDp = 38, heightDp = 68, edgeOffsetDp = 4, cornerRadiusDp = 34, glowRadiusDp = 58, glowIntensityPct = 78, gooeySoftness = 0.5f, opacityPct = 88, showActionLabel = false, showActionIcon = true, glyphStyle = HudGlyphStyle.MATERIAL, iconScale = 0.95f, particleTrail = false)
     },
-    HudQuickLayout("halo", "Широкое свечение", "Wide Halo") {
-        it.copy(widthDp = 58, heightDp = 52, edgeOffsetDp = 16, cornerRadiusDp = 16, glowRadiusDp = 96, glowIntensityPct = 95, gooeySoftness = 0.65f, showActionLabel = false, particleTrail = true)
+    HudQuickLayout("essential", "Эталон 54×48", "Default 54×48", 18, 16, 5) {
+        it.copy(widthDp = 54, heightDp = 48, edgeOffsetDp = 14, cornerRadiusDp = 15, glowRadiusDp = 55, glowIntensityPct = 72, opacityPct = 92, durationMs = 1150, showActionLabel = false, showActionIcon = true, glyphStyle = HudGlyphStyle.DOTTED_E, iconScale = 1.0f, particleTrail = true)
+    },
+    HudQuickLayout("micro", "Микро-точка", "Micro Dot", 14, 14, 7) {
+        it.copy(widthDp = 36, heightDp = 36, edgeOffsetDp = 10, cornerRadiusDp = 18, glowRadiusDp = 44, opacityPct = 90, showActionLabel = false, showActionIcon = true, glyphStyle = HudGlyphStyle.MINIMAL_DOT, particleTrail = false)
+    },
+    HudQuickLayout("glass_chip", "Стекло-чип", "Glass Chip", 16, 16, 5) {
+        it.copy(widthDp = 46, heightDp = 46, edgeOffsetDp = 12, cornerRadiusDp = 14, glowRadiusDp = 68, glowIntensityPct = 85, opacityPct = 78, showActionLabel = false, showActionIcon = true, glyphStyle = HudGlyphStyle.MATERIAL, particleTrail = false)
+    },
+    HudQuickLayout("mini_pill", "Мини-пилюля", "Mini Pill", 22, 12, 6) {
+        it.copy(widthDp = 74, heightDp = 36, edgeOffsetDp = 10, cornerRadiusDp = 18, glowRadiusDp = 48, opacityPct = 88, showActionLabel = false, showActionIcon = true, glyphStyle = HudGlyphStyle.MATERIAL, particleTrail = true)
+    },
+    HudQuickLayout("pill", "Пилюля + текст", "Labeled Pill", 28, 12, 6) {
+        it.copy(widthDp = 156, heightDp = 44, edgeOffsetDp = 12, cornerRadiusDp = 22, glowRadiusDp = 38, opacityPct = 90, showActionLabel = true, showActionIcon = true, glyphStyle = HudGlyphStyle.MATERIAL, particleTrail = false)
+    },
+    HudQuickLayout("ribbon", "Тонкая лента", "Slim Ribbon", 30, 9, 5) {
+        it.copy(widthDp = 168, heightDp = 32, edgeOffsetDp = 8, cornerRadiusDp = 16, glowRadiusDp = 42, opacityPct = 84, showActionLabel = true, showActionIcon = true, glyphStyle = HudGlyphStyle.MINIMAL_DOT, particleTrail = false)
+    },
+    HudQuickLayout("halo", "Широкое сияние", "Wide Halo", 20, 17, 6) {
+        it.copy(widthDp = 58, heightDp = 52, edgeOffsetDp = 16, cornerRadiusDp = 18, glowRadiusDp = 96, glowIntensityPct = 95, gooeySoftness = 0.65f, opacityPct = 88, showActionLabel = false, showActionIcon = true, glyphStyle = HudGlyphStyle.DOTTED_E, particleTrail = true)
     }
 )
 
@@ -114,6 +136,7 @@ fun HudStudioScreen(
 
     val previewActions = remember(isRu) {
         listOf(
+            "sound_cycle_3" to if (isRu) "Звук" else "Sound",
             "torch_toggle" to if (isRu) "Фонарь" else "Torch",
             "volume_up" to if (isRu) "Звук +" else "Vol +",
             "media_play_pause" to if (isRu) "Медиа" else "Media",
@@ -218,7 +241,10 @@ fun HudStudioScreen(
             // 1-Tap Quick Format Presets
             item(key = "hud_quick_layouts") {
                 NothingCard {
-                    SectionHeader(if (isRu) "Быстрые форматы" else "Quick Formats")
+                    SectionHeader(
+                        title = if (isRu) "Быстрые форматы" else "Quick Formats",
+                        trailing = "${QuickLayouts.size}"
+                    )
                     Spacer(Modifier.height(10.dp))
                     Row(
                         modifier = Modifier
@@ -227,26 +253,61 @@ fun HudStudioScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         QuickLayouts.forEach { layout ->
-                            Row(
+                            val isSelected = hud.widthDp == when (layout.id) {
+                                "edge_oval" -> 32
+                                "edge_blade" -> 18
+                                "drop" -> 38
+                                "essential" -> 54
+                                "micro" -> 36
+                                "glass_chip" -> 46
+                                "mini_pill" -> 74
+                                "pill" -> 156
+                                "ribbon" -> 168
+                                "halo" -> 58
+                                else -> -1
+                            }
+                            Column(
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(cs.surfaceContainerHigh)
-                                    .border(1.dp, cs.outlineVariant, RoundedCornerShape(12.dp))
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(if (isSelected) cs.primaryContainer else cs.surfaceContainerHigh)
+                                    .border(
+                                        1.dp,
+                                        if (isSelected) cs.primary else cs.outlineVariant,
+                                        RoundedCornerShape(14.dp)
+                                    )
                                     .clickable {
                                         onUpdateHud(layout.apply)
                                         replayToken += 1
                                     }
                                     .padding(horizontal = 12.dp, vertical = 10.dp)
                                     .testTag("layout_${layout.id}"),
-                                verticalAlignment = Alignment.CenterVertically
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(7.dp)
                             ) {
-                                Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = cs.primary, modifier = Modifier.size(14.dp))
-                                Spacer(Modifier.width(6.dp))
+                                // Mini silhouette shape preview
+                                Box(
+                                    modifier = Modifier
+                                        .width(34.dp)
+                                        .height(28.dp)
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(cs.surfaceContainerLowest),
+                                    contentAlignment = if (layout.edgeHug) Alignment.CenterStart else Alignment.Center
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .padding(start = if (layout.edgeHug) 1.dp else 0.dp)
+                                            .width(layout.previewW.dp)
+                                            .height(layout.previewH.dp)
+                                            .clip(RoundedCornerShape(layout.previewR.dp))
+                                            .background(Color(activeTheme.glowArgb.toInt()).copy(alpha = 0.85f))
+                                    )
+                                }
                                 Text(
                                     text = if (isRu) layout.labelRu else layout.labelEn,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = cs.onSurface
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (isSelected) cs.onPrimaryContainer else cs.onSurface,
+                                    maxLines = 1
                                 )
                             }
                         }
@@ -282,7 +343,10 @@ fun HudStudioScreen(
             // Color Presets & Material You Accent
             item(key = "hud_themes") {
                 NothingCard {
-                    SectionHeader(if (isRu) "Цветовые темы" else "Color Presets")
+                    SectionHeader(
+                        title = if (isRu) "Цветовые темы" else "Color Presets",
+                        trailing = "${FreedomThemePresets.all.size}"
+                    )
                     Spacer(Modifier.height(10.dp))
                     Row(
                         modifier = Modifier
@@ -295,12 +359,12 @@ fun HudStudioScreen(
                             Column(
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(cs.surfaceContainerHigh)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(if (selected) cs.primaryContainer.copy(alpha = 0.45f) else cs.surfaceContainerHigh)
                                     .border(
                                         1.5.dp,
                                         if (selected) cs.primary else cs.outlineVariant,
-                                        RoundedCornerShape(14.dp)
+                                        RoundedCornerShape(16.dp)
                                     )
                                     .clickable {
                                         onSelectTheme(preset)
@@ -310,26 +374,33 @@ fun HudStudioScreen(
                                     .testTag("preset_${preset.id}"),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Box(
                                         modifier = Modifier
-                                            .size(16.dp)
+                                            .size(18.dp)
                                             .clip(CircleShape)
                                             .background(Color(preset.fillArgb.toInt()))
-                                            .border(1.dp, cs.outline, CircleShape)
+                                            .border(1.dp, cs.outline.copy(alpha = 0.7f), CircleShape)
                                     )
                                     Box(
                                         modifier = Modifier
-                                            .size(16.dp)
+                                            .size(18.dp)
                                             .clip(CircleShape)
                                             .background(Color(preset.glowArgb.toInt()))
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .size(10.dp)
+                                            .clip(CircleShape)
+                                            .background(Color(preset.accentArgb.toInt()))
                                     )
                                 }
                                 Spacer(Modifier.height(6.dp))
                                 Text(
                                     text = preset.name,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = if (selected) cs.onSurface else cs.onSurfaceVariant
+                                    color = if (selected) cs.onSurface else cs.onSurfaceVariant,
+                                    maxLines = 1
                                 )
                             }
                         }
@@ -365,10 +436,10 @@ fun HudStudioScreen(
                         onSelect = { side -> onUpdateHud { it.copy(placement = side) } }
                     )
                     Spacer(Modifier.height(10.dp))
-                    SyncedIntSlider(if (isRu) "Ширина капсулы" else "Capsule width", hud.widthDp, 32, 220, "dp", { v -> onUpdateHud { it.copy(widthDp = v) } }, tag = "hud_width")
-                    SyncedIntSlider(if (isRu) "Высота капсулы" else "Capsule height", hud.heightDp, 28, 120, "dp", { v -> onUpdateHud { it.copy(heightDp = v) } }, tag = "hud_height")
+                    SyncedIntSlider(if (isRu) "Ширина капсулы" else "Capsule width", hud.widthDp, 14, 220, "dp", { v -> onUpdateHud { it.copy(widthDp = v) } }, tag = "hud_width")
+                    SyncedIntSlider(if (isRu) "Высота капсулы" else "Capsule height", hud.heightDp, 24, 140, "dp", { v -> onUpdateHud { it.copy(heightDp = v) } }, tag = "hud_height")
                     SyncedIntSlider(if (isRu) "Отступ от края" else "Edge inset", hud.edgeOffsetDp, 0, 64, "dp", { v -> onUpdateHud { it.copy(edgeOffsetDp = v) } }, tag = "hud_inset")
-                    SyncedIntSlider(if (isRu) "Скругление углов" else "Corner radius", hud.cornerRadiusDp, 4, 60, "dp", { v -> onUpdateHud { it.copy(cornerRadiusDp = v) } }, tag = "hud_radius")
+                    SyncedIntSlider(if (isRu) "Скругление углов" else "Corner radius", hud.cornerRadiusDp, 4, 70, "dp", { v -> onUpdateHud { it.copy(cornerRadiusDp = v) } }, tag = "hud_radius")
                     SyncedIntSlider(if (isRu) "Позиция по вертикали" else "Vertical anchor", hud.verticalPositionPct, 10, 90, "%", { v -> onUpdateHud { it.copy(verticalPositionPct = v) } }, tag = "hud_vertical")
                     SyncedFloatSlider(if (isRu) "Масштаб значка" else "Icon scale", hud.iconScale, 0.6f, 1.8f, "×", { v -> onUpdateHud { it.copy(iconScale = v) } }, tag = "hud_icon_scale")
                 }

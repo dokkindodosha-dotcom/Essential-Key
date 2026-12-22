@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Contacts
 import androidx.compose.material.icons.filled.DisplaySettings
+import androidx.compose.material.icons.filled.DoNotDisturbOn
 import androidx.compose.material.icons.filled.FlashlightOn
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Language
@@ -25,6 +26,8 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Screenshot
@@ -34,12 +37,22 @@ import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material.icons.filled.Splitscreen
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.ui.graphics.vector.ImageVector
 
 fun actionIconFor(actionId: String): ImageVector = when (actionId) {
+    "sound_cycle_3",
+    "sound_cycle_normal_vibrate",
+    "sound_cycle_normal_silent",
+    "sound_cycle_vibrate_silent" -> Icons.Filled.Sync
+    "sound_mode_vibrate" -> Icons.Filled.Vibration
+    "sound_mode_silent_keep_media" -> Icons.Filled.NotificationsOff
+    "sound_mode_normal", "sound_restore_all" -> Icons.Filled.NotificationsActive
+    "sound_mode_silent_all" -> Icons.Filled.DoNotDisturbOn
+    "open_dnd_settings" -> Icons.Filled.DoNotDisturbOn
     "torch_toggle" -> Icons.Filled.FlashlightOn
     "vibrate" -> Icons.Filled.Vibration
     "volume_up" -> Icons.AutoMirrored.Filled.VolumeUp

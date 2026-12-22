@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 
 enum class ActionCategory(val labelRu: String, val labelEn: String) {
     ALL("Все", "All"),
+    SOUND("Звук", "Sound"),
     DEVICE("Устройство", "Device"),
     MEDIA("Медиа", "Media"),
     APPS("Приложения", "Apps"),
@@ -34,6 +35,107 @@ data class ActionDefinition(
 
 object ActionCatalog {
     val all: List<ActionDefinition> = listOf(
+        // Sound Profiles / Alert Slider (10)
+        ActionDefinition(
+            id = "sound_cycle_3",
+            titleRu = "Цикл: Вибро → Тишина → Звук",
+            titleEn = "Cycle: Vibrate → Silent → Sound",
+            descriptionRu = "1-е нажатие: вибро, 2-е: тишина без медиа, 3-е: весь звук обратно",
+            descriptionEn = "1st: vibrate, 2nd: silent keeping media, 3rd: restore all sound",
+            category = ActionCategory.SOUND,
+            inAppSupported = true,
+            requirementRu = "Для режима «Тишина» нужен доступ DND",
+            requirementEn = "Silent step requires DND access"
+        ),
+        ActionDefinition(
+            id = "sound_cycle_normal_vibrate",
+            titleRu = "Переключатель: Звук ⇄ Вибро",
+            titleEn = "Toggle: Sound ⇄ Vibrate",
+            descriptionRu = "Мгновенное переключение между звонком и вибрацией",
+            descriptionEn = "Switch between normal ringer and vibrate",
+            category = ActionCategory.SOUND,
+            inAppSupported = true
+        ),
+        ActionDefinition(
+            id = "sound_cycle_normal_silent",
+            titleRu = "Переключатель: Звук ⇄ Тишина",
+            titleEn = "Toggle: Sound ⇄ Silent",
+            descriptionRu = "Отключает все звуки кроме медиа и возвращает обратно",
+            descriptionEn = "Mute everything except media and restore",
+            category = ActionCategory.SOUND,
+            inAppSupported = true,
+            requirementRu = "Нужен доступ DND",
+            requirementEn = "Requires DND access"
+        ),
+        ActionDefinition(
+            id = "sound_cycle_vibrate_silent",
+            titleRu = "Переключатель: Вибро ⇄ Тишина",
+            titleEn = "Toggle: Vibrate ⇄ Silent",
+            descriptionRu = "Переключает между вибрацией и тишиной без медиа",
+            descriptionEn = "Switch between vibrate and silent (keeps media)",
+            category = ActionCategory.SOUND,
+            inAppSupported = true,
+            requirementRu = "Нужен доступ DND",
+            requirementEn = "Requires DND access"
+        ),
+        ActionDefinition(
+            id = "sound_mode_vibrate",
+            titleRu = "Режим: Только вибро",
+            titleEn = "Mode: Vibrate Only",
+            descriptionRu = "Включает режим вибрации для звонков и уведомлений",
+            descriptionEn = "Set ringer mode to vibrate",
+            category = ActionCategory.SOUND,
+            inAppSupported = true
+        ),
+        ActionDefinition(
+            id = "sound_mode_silent_keep_media",
+            titleRu = "Тишина (кроме медиа)",
+            titleEn = "Silent (Keep Media)",
+            descriptionRu = "Выключает звонок, уведомления и систему, но оставляет медиа",
+            descriptionEn = "Silence ring, notifications & system; keep media volume",
+            category = ActionCategory.SOUND,
+            inAppSupported = true,
+            requirementRu = "Нужен доступ DND",
+            requirementEn = "Requires DND access"
+        ),
+        ActionDefinition(
+            id = "sound_mode_normal",
+            titleRu = "Включить весь звук",
+            titleEn = "Mode: Normal Sound",
+            descriptionRu = "Возвращает обычный режим со звуком звонка и уведомлений",
+            descriptionEn = "Restore normal ringer and notification sound",
+            category = ActionCategory.SOUND,
+            inAppSupported = true
+        ),
+        ActionDefinition(
+            id = "sound_mode_silent_all",
+            titleRu = "Полная тишина (+ медиа)",
+            titleEn = "Full Mute (Incl. Media)",
+            descriptionRu = "Отключает абсолютно весь звук, включая мультимедиа",
+            descriptionEn = "Silence ringer, notifications, system and media",
+            category = ActionCategory.SOUND,
+            inAppSupported = true,
+            requirementRu = "Нужен доступ DND",
+            requirementEn = "Requires DND access"
+        ),
+        ActionDefinition(
+            id = "sound_restore_all",
+            titleRu = "Вернуть всё (+ медиа)",
+            titleEn = "Restore All (Incl. Media)",
+            descriptionRu = "Восстанавливает обычный режим и прежнюю громкость медиа",
+            descriptionEn = "Restore normal ringer and saved media volume",
+            category = ActionCategory.SOUND,
+            inAppSupported = true
+        ),
+        ActionDefinition(
+            id = "open_dnd_settings",
+            titleRu = "Доступ «Не беспокоить»",
+            titleEn = "DND Access Settings",
+            descriptionRu = "Открыть разрешение для режима полной тишины",
+            descriptionEn = "Open notification policy access settings",
+            category = ActionCategory.SOUND,
+            inAppSupported = true
+        ),
         // Device (2)
         ActionDefinition(
             id = "torch_toggle",
